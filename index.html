@@ -19,14 +19,12 @@ body { background: #000; overflow: hidden; }
 #canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; touch-action: none; }
 #note { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; text-align: center; color: #fff; font: 18px/1.5 system-ui, sans-serif; pointer-events: none; }
 #sub { margin-top: 8px; font-size: 14px; opacity: 0.7; }
-#full { position: fixed; right: calc(env(safe-area-inset-right) + 12px); top: calc(env(safe-area-inset-top) + 12px); width: 44px; height: 44px; border: 0; border-radius: 12px; background: rgba(10,12,18,0.55); display: none; align-items: center; justify-content: center; touch-action: manipulation; }
 #hint { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 14px); transform: translateX(-50%); width: max-content; max-width: 90vw; padding: 8px 14px; border-radius: 12px; background: rgba(10,12,18,0.8); color: #fff; font: 14px/1.4 system-ui, sans-serif; text-align: center; display: none; pointer-events: none; }
 </style>
 </head>
 <body>
 <canvas id="canvas"></canvas>
 <div id="note"><div><div id="msg">Loading Moo Moo Run</div><div id="sub"></div></div></div>
-<button id="full" aria-label="Full screen"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M2 8V2h6M14 2h6v6M20 14v6h-6M8 20H2v-6"/></svg></button>
 <div id="hint">For full screen: tap Share, then Add to Home Screen</div>
 <script type="module">
 const note = document.getElementById("note"), msg = document.getElementById("msg"), sub = document.getElementById("sub");
@@ -34,16 +32,14 @@ let over = false;
 const say = (m, s = "") => { note.style.display = "flex"; msg.textContent = m; sub.textContent = s; };
 const fail = (m, why) => { if (over) return; over = true; console.error("[page]", m, why); say(m, why ? "Details: " + why : ""); };
 const OPEN = "Copy this link into Chrome or Edge itself, in a normal window (not private, and not inside another app).";
-// phones and tablets: the first tap goes full screen, and the small button brings it back after the player leaves; an iPhone has no such call, only the home screen icon. Held upright, the engine's rotate prompt covers the button, so any tap there counts
-const touch = matchMedia("(pointer: coarse)").matches, full = document.getElementById("full"), hint = document.getElementById("hint");
+// phones and tablets: the first tap goes full screen, and the game's own menu has the button after that; an iPhone has no such call, only the home screen icon. Held upright, the engine's rotate prompt covers the menu, so any tap there counts
+const touch = matchMedia("(pointer: coarse)").matches, hint = document.getElementById("hint");
 const installed = navigator.standalone === true || matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches;
 const canFull = !!document.fullscreenEnabled && !!document.documentElement.requestFullscreen;
 if (touch && canFull && !installed) {
   let asked = false;
-  const enter = () => { asked = true; document.documentElement.requestFullscreen({ navigationUI: "hide" }).catch(() => { full.style.display = "flex"; }); };
+  const enter = () => { asked = true; document.documentElement.requestFullscreen({ navigationUI: "hide" }).catch(() => {}); };
   addEventListener("pointerup", (e) => { if ((!asked || innerHeight > innerWidth) && e.pointerType === "touch" && !document.fullscreenElement) enter(); }, true);
-  full.addEventListener("click", enter);
-  document.addEventListener("fullscreenchange", () => { full.style.display = document.fullscreenElement ? "none" : "flex"; });
 }
 const iphone = /iPhone|iPod/.test(navigator.userAgent) && !canFull && !installed;
 if (iphone) hint.style.display = "block";
