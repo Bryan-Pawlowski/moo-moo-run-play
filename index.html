@@ -11,34 +11,71 @@
 body { background: #000; overflow: hidden; }
 #canvas { display: block; width: 100vw; height: 100vh; touch-action: none; }
 #note { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; text-align: center; color: #fff; font: 18px/1.5 system-ui, sans-serif; pointer-events: none; }
+#sub { margin-top: 8px; font-size: 14px; opacity: 0.7; }
 </style>
 </head>
 <body>
 <canvas id="canvas"></canvas>
-<div id="note">Loading Moo Moo Run</div>
+<div id="note"><div><div id="msg">Loading Moo Moo Run</div><div id="sub"></div></div></div>
 <script type="module">
-const note = document.getElementById("note");
-const say = (t) => { note.textContent = t; };
+const note = document.getElementById("note"), msg = document.getElementById("msg"), sub = document.getElementById("sub");
+let over = false;
+const say = (m, s = "") => { note.style.display = "flex"; msg.textContent = m; sub.textContent = s; };
+const fail = (m, why) => { if (over) return; over = true; console.error("[page]", m, why); say(m, why ? "Details: " + why : ""); };
+const OPEN = "Copy this link into Chrome or Edge itself, in a normal window (not private, and not inside another app).";
 async function isolated() {
   if (window.crossOriginIsolated) { sessionStorage.removeItem("iso"); return true; }
-  if (!("serviceWorker" in navigator)) return false;
+  if (!window.isSecureContext || !("serviceWorker" in navigator)) throw new Error("service workers are not available");
   await navigator.serviceWorker.register("./sw.js");
-  await navigator.serviceWorker.ready;
+  await Promise.race([navigator.serviceWorker.ready, new Promise((_, no) => setTimeout(() => no(new Error("the service worker did not start")), 15000))]);
   const n = Number(sessionStorage.getItem("iso") || 0);
-  if (n >= 2) return false;
+  if (n >= 2) throw new Error("the page could not be isolated");
   sessionStorage.setItem("iso", String(n + 1));
   location.reload();
   return new Promise(() => {});
 }
-if (!navigator.gpu) say("This browser cannot run the game. Try an up-to-date Chrome or Edge on a computer.");
-else if (!(await isolated())) say("The game could not start in this browser. Try a normal (not private) window in Chrome or Edge.");
-else {
-  const { createGame } = await import("./main.js");
-  const p = new URLSearchParams(location.search);
-  const game = createGame({ canvas: document.getElementById("canvas"), commands: p.get("commands") ?? "" });
-  game.onexit = () => { note.style.display = "flex"; say("Thanks for playing. Reload the page to start again."); };
-  note.style.display = "none";
+// the engine is ready on its first frame, but the screen stays black until its shaders are built: wait for a frame with something in it
+async function picture() {
+  const c = document.createElement("canvas"); c.width = c.height = 16;
+  const g = c.getContext("2d", { willReadFrequently: true });
+  for (const end = Date.now() + 40000; Date.now() < end && !over; ) {
+    await new Promise((r) => setTimeout(r, 150));
+    try {
+      g.clearRect(0, 0, 16, 16);
+      g.drawImage(document.getElementById("canvas"), 0, 0, 16, 16);
+      const d = g.getImageData(0, 0, 16, 16).data;
+      let lit = 0;
+      for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] > 60) lit++;
+      if (lit > 40) return;
+    } catch { return; }
+  }
 }
+async function start() {
+  try { await isolated(); } catch (e) { fail("The game can't start in this browser. " + OPEN, e.message); return; }
+  if (!navigator.gpu) { fail("This browser has no WebGPU, which the game needs. Use an up-to-date Chrome or Edge.", "navigator.gpu is missing"); return; }
+  const t0 = Date.now();
+  const tick = setInterval(() => {
+    const s = Math.round((Date.now() - t0) / 1000);
+    sub.textContent = s < 15 ? s + " s, about 30 MB on the first visit" : s < 60 ? s + " s, still loading; a slow connection or phone takes longer" : s + " s. Something may be wrong: try reloading the page";
+  }, 1000);
+  try {
+    const { createGame } = await import("./main.js");
+    const p = new URLSearchParams(location.search);
+    const game = createGame({ canvas: document.getElementById("canvas"), commands: p.get("commands") ?? "" });
+    game.onexit = () => { over = true; say("Thanks for playing.", "Reload the page to start again."); };
+    game.oncrash = (m) => { clearInterval(tick); fail("The game stopped. Reload the page to start again.", String(m).slice(0, 300)); };
+    await game.ready;
+    await picture();
+    clearInterval(tick);
+    if (!over) note.style.display = "none";
+  } catch (e) {
+    clearInterval(tick);
+    if (e.code === "webgpu_unavailable") fail("The game could not use the graphics card in this browser. Turn on hardware acceleration in the browser's settings, or update it.", e.reason);
+    else if (e.code === "memory_unavailable") fail("This device did not have enough free memory for the game. Close other tabs and reload.", e.reason);
+    else fail("The game could not start. Reload the page to try again.", e.message ?? String(e));
+  }
+}
+start();
 </script>
 </body>
 </html>
