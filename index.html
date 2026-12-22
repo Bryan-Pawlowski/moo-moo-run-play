@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Moo Moo Run</title>
+<link rel="icon" href="data:,">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: #000; overflow: hidden; }
+#canvas { display: block; width: 100vw; height: 100vh; touch-action: none; }
+#note { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; text-align: center; color: #fff; font: 18px/1.5 system-ui, sans-serif; pointer-events: none; }
+</style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+<div id="note">Loading Moo Moo Run</div>
+<script type="module">
+const note = document.getElementById("note");
+const say = (t) => { note.textContent = t; };
+async function isolated() {
+  if (window.crossOriginIsolated) { sessionStorage.removeItem("iso"); return true; }
+  if (!("serviceWorker" in navigator)) return false;
+  await navigator.serviceWorker.register("./sw.js");
+  await navigator.serviceWorker.ready;
+  const n = Number(sessionStorage.getItem("iso") || 0);
+  if (n >= 2) return false;
+  sessionStorage.setItem("iso", String(n + 1));
+  location.reload();
+  return new Promise(() => {});
+}
+if (!navigator.gpu) say("This browser cannot run the game. Try an up-to-date Chrome or Edge on a computer.");
+else if (!(await isolated())) say("The game could not start in this browser. Try a normal (not private) window in Chrome or Edge.");
+else {
+  const { createGame } = await import("./main.js");
+  const p = new URLSearchParams(location.search);
+  const game = createGame({ canvas: document.getElementById("canvas"), commands: p.get("commands") ?? "" });
+  game.onexit = () => { note.style.display = "flex"; say("Thanks for playing. Reload the page to start again."); };
+  note.style.display = "none";
+}
+</script>
+</body>
+</html>
