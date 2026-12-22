@@ -27,10 +27,39 @@ body { background: #000; overflow: hidden; }
 <div id="note"><div><div id="msg">Loading Moo Moo Run</div><div id="sub"></div></div></div>
 <div id="hint">For full screen: tap Share, then Add to Home Screen</div>
 <script type="module">
+// the page's own words, by language; the game has its own table (mm_text_<code>.h). A new language is one more entry here
+const WORDS = {
+  es: {
+    "Loading Moo Moo Run": "Cargando Moo Moo Run",
+    "For full screen: tap Share, then Add to Home Screen": "Para verlo a pantalla completa: toca Compartir y luego Añadir a pantalla de inicio",
+    "Details: ": "Detalles: ",
+    "Copy this link into Chrome or Edge itself, in a normal window (not private, and not inside another app).": "Copia este enlace en Chrome o Edge, en una ventana normal (ni privada ni dentro de otra aplicación).",
+    "The game can't start in this browser. ": "El juego no puede arrancar en este navegador. ",
+    "This browser has no WebGPU, which the game needs. Use an up-to-date Chrome or Edge.": "Este navegador no tiene WebGPU, y el juego lo necesita. Usa una versión actualizada de Chrome o Edge.",
+    " s, about 30 MB on the first visit": " s, unos 30 MB la primera vez",
+    " s, still loading; a slow connection or phone takes longer": " s, sigue cargando; con una conexión o un móvil lentos tarda más",
+    " s. Something may be wrong: try reloading the page": " s. Puede que algo vaya mal: prueba a recargar la página",
+    "Thanks for playing.": "¡Gracias por jugar!",
+    "Reload the page to start again.": "Recarga la página para volver a empezar.",
+    "The game stopped. Reload the page to start again.": "El juego se ha parado. Recarga la página para volver a empezar.",
+    "The game could not use the graphics card in this browser. Turn on hardware acceleration in the browser's settings, or update it.": "El juego no ha podido usar la tarjeta gráfica en este navegador. Activa la aceleración por hardware en los ajustes del navegador o actualízalo.",
+    "This device did not have enough free memory for the game. Close other tabs and reload.": "Este dispositivo no tenía suficiente memoria libre para el juego. Cierra otras pestañas y recarga la página.",
+    "The game could not start. Reload the page to try again.": "El juego no ha podido arrancar. Recarga la página para volver a intentarlo.",
+    "Rotate to landscape": "Gira el móvil",
+  },
+};
+// the device's languages in its own order; ?lang=es wins. The first one we have is used, US English when there is none
+const LANGS = (new URLSearchParams(location.search).get("lang") ?? (navigator.languages?.length ? navigator.languages.join(",") : navigator.language ?? "")).slice(0, 200);
+const lang = LANGS.split(",").map((l) => l.trim().toLowerCase().split(/[-_]/)[0]).find((l) => l === "en" || Object.hasOwn(WORDS, l)) ?? "en";
+const tr = (s) => WORDS[lang]?.[s] ?? s;
+document.documentElement.lang = lang;
+for (const id of ["msg", "hint"]) { const e = document.getElementById(id); e.textContent = tr(e.textContent); }
+// the engine draws its own rotate prompt in English
+if (lang !== "en") new MutationObserver((list) => { for (const m of list) for (const n of m.addedNodes) if (n.getAttribute?.("role") === "alert") for (const d of n.children) if (d.textContent) d.textContent = tr(d.textContent); }).observe(document.body, { childList: true });
 const note = document.getElementById("note"), msg = document.getElementById("msg"), sub = document.getElementById("sub");
 let over = false;
-const say = (m, s = "") => { note.style.display = "flex"; msg.textContent = m; sub.textContent = s; };
-const fail = (m, why) => { if (over) return; over = true; console.error("[page]", m, why); say(m, why ? "Details: " + why : ""); };
+const say = (m, s = "") => { note.style.display = "flex"; msg.textContent = tr(m); sub.textContent = tr(s); };
+const fail = (m, why) => { if (over) return; over = true; console.error("[page]", m, why); say(m, why ? tr("Details: ") + why : ""); };
 const OPEN = "Copy this link into Chrome or Edge itself, in a normal window (not private, and not inside another app).";
 // phones and tablets: the first tap goes full screen, and the game's own menu has the button after that; an iPhone has no such call, only the home screen icon. Held upright, the engine's rotate prompt covers the menu, so any tap there counts
 const touch = matchMedia("(pointer: coarse)").matches, hint = document.getElementById("hint");
@@ -108,17 +137,17 @@ async function picture() {
   }
 }
 async function start() {
-  try { await isolated(); } catch (e) { fail("The game can't start in this browser. " + OPEN, e.message); return; }
+  try { await isolated(); } catch (e) { fail(tr("The game can't start in this browser. ") + tr(OPEN), e.message); return; }
   if (!navigator.gpu) { fail("This browser has no WebGPU, which the game needs. Use an up-to-date Chrome or Edge.", "navigator.gpu is missing"); return; }
   const t0 = Date.now();
   const tick = setInterval(() => {
     const s = Math.round((Date.now() - t0) / 1000);
-    sub.textContent = s < 15 ? s + " s, about 30 MB on the first visit" : s < 60 ? s + " s, still loading; a slow connection or phone takes longer" : s + " s. Something may be wrong: try reloading the page";
+    sub.textContent = s < 15 ? s + tr(" s, about 30 MB on the first visit") : s < 60 ? s + tr(" s, still loading; a slow connection or phone takes longer") : s + tr(" s. Something may be wrong: try reloading the page");
   }, 1000);
   try {
     const { createGame } = await import("./main.js");
     const p = new URLSearchParams(location.search);
-    const game = createGame({ canvas: document.getElementById("canvas"), commands: p.get("commands") ?? "" });
+    const game = createGame({ canvas: document.getElementById("canvas"), commands: p.get("commands") ?? "", args: ["--lang", LANGS] });
     game.onexit = () => { over = true; say("Thanks for playing.", "Reload the page to start again."); };
     game.oncrash = (m) => { clearInterval(tick); fail("The game stopped. Reload the page to start again.", String(m).slice(0, 300)); };
     await game.ready;
