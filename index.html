@@ -145,20 +145,24 @@ if (touch && canFull && !installed) {
 const iphone = /iPhone|iPod/.test(navigator.userAgent) && !canFull && !installed;
 if (iphone) hint.style.display = "block";
 // a system gesture, another app or a lost window takes the fingers and keys away without an "up", and the engine listens for touchend and keyup alone: keep our own list of what is down and lift whatever is gone
-const canvas = document.getElementById("canvas"), fingers = new Map(), keys = new Set(), clicks = new Set();
+const canvas = document.getElementById("canvas"), fingers = new Map(), gone = new Map(), keys = new Set(), clicks = new Set();
 const send = (type, t) => { const e = new Event(type, { cancelable: true }); Object.defineProperty(e, "changedTouches", { value: [t] }); e.ours = true; canvas.dispatchEvent(e); };
 const lift = (id, tell) => {
   const t = fingers.get(id);
   if (!t) return;
   fingers.delete(id);
+  gone.delete(id); gone.set(id, t);
+  if (gone.size > 4) gone.delete(gone.keys().next().value);
   if (tell) send("touchend", t);
-  setTimeout(() => { if (!fingers.has(id)) send("touchend", t); }, 150); // said twice: a busy frame's full event queue drops what does not fit
+  for (const ms of [150, 600, 2000, 5000]) setTimeout(() => { if (!fingers.has(id)) send("touchend", t); }, ms); // said again: the engine keeps 20 events while a frame is busy and drops the rest, and full screen can stall it for seconds
 };
 const at = (t) => ({ identifier: t.identifier, clientX: t.clientX, clientY: t.clientY });
 const onTouch = (e) => {
   if (e.ours) return;
   const down = new Set([...e.touches, ...e.changedTouches].map((t) => t.identifier));
   for (const id of [...fingers.keys()]) if (!down.has(id)) lift(id, true);
+  // a finger whose end was lost would turn every later drag into a pinch: before a new touch, say once more who is gone
+  if (e.type === "touchstart") for (const [id, t] of gone) if (!down.has(id)) send("touchend", t);
   for (const t of e.changedTouches) {
     if (e.type === "touchend") lift(t.identifier, false);
     else if (e.type === "touchcancel") lift(t.identifier, true);
@@ -180,7 +184,28 @@ const letGo = () => {
 };
 addEventListener("blur", letGo);
 addEventListener("pagehide", letGo);
+for (const n of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(n, letGo); // the page moves to another window: iPadOS can take the fingers without a word
 document.addEventListener("visibilitychange", () => { if (document.hidden) letGo(); });
+// a call, another app or a locked screen stops the sound on iOS ("interrupted"), and the engine wakes only what it stopped itself: wake whatever has played once and stands still, now, a little later, and at the next tap
+const sounds = new Set();
+const kick = async (s) => { await Promise.race([s.suspend().catch(() => {}), new Promise((k) => setTimeout(k, 300))]); if (!document.hidden) s.resume().catch(() => {}); };
+const wake = (tapped) => {
+  if (document.hidden) return;
+  for (const s of sounds) {
+    const t = s.currentTime;
+    if (s.state === "closed") sounds.delete(s);
+    else if (s.state !== "running") { if (tapped || t > 0) s.resume().catch(() => {}); }
+    else setTimeout(() => { if (!document.hidden && s.state === "running" && s.currentTime === t) kick(s); }, 400); // says it runs, but its clock stands still
+  }
+};
+const wakeSoon = () => { for (const ms of [0, 300, 1000, 3000]) setTimeout(wake, ms, false); };
+if (window.AudioContext) window.AudioContext = class extends window.AudioContext {
+  constructor(...a) { super(...a); sounds.add(this); this.addEventListener("statechange", () => { if (this.state !== "running" && this.currentTime > 0) wakeSoon(); }); }
+};
+document.addEventListener("visibilitychange", wakeSoon);
+document.addEventListener("resume", wakeSoon);
+for (const n of ["pageshow", "focus"]) addEventListener(n, wakeSoon);
+for (const n of ["touchend", "pointerup", "keydown"]) addEventListener(n, () => wake(true), { capture: true, passive: true });
 async function isolated() {
   if (window.crossOriginIsolated) { sessionStorage.removeItem("iso"); return true; }
   if (!window.isSecureContext || !("serviceWorker" in navigator)) throw new Error("service workers are not available");
