@@ -7,6 +7,9 @@
 <title>Moo Moo Run</title>
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preload" as="image" href="splash/paper.webp">
+<link rel="preload" as="image" href="splash/logo.webp">
+<link rel="preload" as="image" href="splash/moo_1.webp">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">
@@ -17,14 +20,33 @@
 * { margin: 0; padding: 0; box-sizing: border-box; }
 body { background: #000; overflow: hidden; }
 #canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; touch-action: none; }
-#note { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; text-align: center; color: #fff; font: 18px/1.5 system-ui, sans-serif; pointer-events: none; }
-#sub { margin-top: 8px; font-size: 14px; opacity: 0.7; }
+/* the loading splash: paper, pencil and Moo trotting along the bar, drawn by scripts/splash in the game's repository */
+@font-face { font-family: Moo; src: url(splash/hand.ttf); font-display: swap; }
+#note { --u: min(1vw, 1.72vh); position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; color: #2f2b36; background: #f8f2e2 url(splash/paper.webp) center / cover; font: calc(8px + var(--u) * 1.5)/1.35 Moo, "Hiragino Maru Gothic ProN", system-ui, sans-serif; pointer-events: none; transition: transform 0.7s cubic-bezier(0.6, 0, 0.8, 0.5); }
+#note.gone { transform: translateY(-104%); }
+#name { display: flex; justify-content: center; }
+#name i { width: calc(var(--u) * 9); height: calc(var(--u) * 9); background: url(splash/logo.webp) calc(var(--i) * 12.5%) 0 / 900% 300%; animation: boil 0.42s step-end infinite, bounce 1.2s ease-in-out calc(var(--i) * -0.2s) infinite; }
+#name i:nth-child(4), #name i:nth-child(7) { margin-left: calc(var(--u) * 2.4); }
+#track { --w: calc(var(--u) * 60); --m: calc(var(--u) * 16); position: relative; width: var(--w); height: calc(var(--u) * 19.5); margin: calc(var(--u) * 1.2) auto calc(var(--u) * 1.6); }
+#track b { position: absolute; left: 0; bottom: 0; width: 100%; height: calc(var(--u) * 4); background: url(splash/bar_0.webp) 0 0 / 100% 300%; animation: boil 0.42s step-end infinite; }
+#track b + b { background-image: url(splash/bar_1.webp); clip-path: inset(0 calc(100% - var(--p, 0) * 100%) 0 0); }
+#moo { position: absolute; bottom: calc(var(--u) * 2.5); left: calc(var(--p, 0) * var(--w) - var(--m) * 0.62); width: var(--m); height: calc(var(--m) * 230 / 280); background: url(splash/moo_1.webp) 0 0 / 800% 100%; animation: trot 0.72s steps(8) infinite; }
+#msg { font-size: 1.35em; }
+#sub { min-height: 1.4em; color: #68616e; padding: 0 24px; }
+.flake { position: absolute; top: -6vh; width: calc(var(--u) * 2.6); height: calc(var(--u) * 2.6); animation: fall linear infinite; }
+#note.halt * { animation-play-state: paused; }
+#note.halt .flake { display: none; }
+@keyframes boil { 0% { background-position-y: 0; } 33% { background-position-y: 50%; } 66% { background-position-y: 100%; } }
+@keyframes bounce { 0%, 100% { transform: translateY(6%) rotate(-2.5deg); } 50% { transform: translateY(-6%) rotate(2.5deg); } }
+@keyframes trot { to { background-position-x: calc(var(--m) * -8); } }
+@keyframes fall { to { transform: translate(7vw, 114vh) rotate(300deg); } }
+@media (prefers-reduced-motion: reduce) { #name i, .flake { animation: none; } }
 #hint { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 14px); transform: translateX(-50%); width: max-content; max-width: 90vw; padding: 8px 14px; border-radius: 12px; background: rgba(10,12,18,0.8); color: #fff; font: 14px/1.4 system-ui, sans-serif; text-align: center; display: none; pointer-events: none; }
 </style>
 </head>
 <body>
 <canvas id="canvas"></canvas>
-<div id="note"><div><div id="msg">Loading Moo Moo Run</div><div id="sub"></div></div></div>
+<div id="note"><div><div id="name" role="img" aria-label="Moo Moo Run"></div><div id="track"><b></b><b></b><div id="moo"></div></div><div id="msg">Loading Moo Moo Run</div><div id="sub"></div></div></div>
 <div id="hint">For full screen: tap Share, then Add to Home Screen</div>
 <script type="module">
 // the page's own words, by language; the game has its own table (mm_text_<code>.h). A new language is one more entry here
@@ -130,7 +152,19 @@ for (const id of ["msg", "hint"]) { const e = document.getElementById(id); e.tex
 if (lang !== "en") new MutationObserver((list) => { for (const m of list) for (const n of m.addedNodes) if (n.getAttribute?.("role") === "alert") for (const d of n.children) if (d.textContent) d.textContent = tr(d.textContent); }).observe(document.body, { childList: true });
 const note = document.getElementById("note"), msg = document.getElementById("msg"), sub = document.getElementById("sub");
 let over = false;
-const say = (m, s = "") => { note.style.display = "flex"; msg.textContent = tr(m); sub.textContent = tr(s); };
+for (let i = 0; i < 9; i++) { const t = document.createElement("i"); t.style.setProperty("--i", i); document.getElementById("name").append(t); }
+for (let i = 0; i < 16; i++) {
+  const f = document.createElementNS("http://www.w3.org/2000/svg", "svg"), k = 0.5 + ((i * 7) % 10) / 14;
+  f.setAttribute("viewBox", "0 0 24 24"); f.setAttribute("class", "flake");
+  f.innerHTML = '<path d="M12 2.5 11.7 21.6M3.6 7.4 20.3 16.8M20.6 6.9 3.4 17M9.4 4.2 12 6.6 14.4 4M9.6 20 12 17.4l2.6 2.4" fill="none" stroke="#7da3cf" stroke-width="1.9" stroke-linecap="round"/>';
+  f.style.cssText = `left:${(i * 37 + 5) % 104 - 6}%;opacity:${0.35 + k * 0.35};scale:${k};animation-duration:${9 + ((i * 5) % 8)}s;animation-delay:${-((i * 3.7) % 14)}s`;
+  note.prepend(f);
+}
+// how far the bar is: the last load's time is the best guess for this one; past it the bar only creeps
+const past = (() => { try { return Number(localStorage.getItem("moo_load_s")) || 15; } catch { return 15; } })();
+const bar = (p) => document.getElementById("track").style.setProperty("--p", p.toFixed(4));
+const guess = (s) => s < past ? 0.9 * Math.sin((s / past) * 1.35) / Math.sin(1.35) : 0.9 + 0.08 * (1 - Math.exp((past - s) / past));
+const say = (m, s = "") => { note.style.display = "flex"; note.classList.remove("gone"); note.classList.add("halt"); msg.textContent = tr(m); sub.textContent = tr(s); };
 const fail = (m, why) => { if (over) return; over = true; console.error("[page]", m, why); say(m, why ? tr("Details: ") + why : ""); };
 const OPEN = "Copy this link into Chrome or Edge itself, in a normal window (not private, and not inside another app).";
 // phones and tablets: the first tap goes full screen, and the game's own menu has the button after that; an iPhone has no such call, only the home screen icon. Held upright, the engine's rotate prompt covers the menu, so any tap there counts
@@ -221,7 +255,7 @@ async function isolated() {
 async function picture() {
   const c = document.createElement("canvas"); c.width = c.height = 16;
   const g = c.getContext("2d", { willReadFrequently: true });
-  for (const end = Date.now() + 40000; Date.now() < end && !over; ) {
+  for (const end = Date.now() + 90000; Date.now() < end && !over; ) {
     await new Promise((r) => setTimeout(r, 150));
     try {
       g.clearRect(0, 0, 16, 16);
@@ -237,6 +271,7 @@ async function start() {
   try { await isolated(); } catch (e) { fail(tr("The game can't start in this browser. ") + tr(OPEN), e.message); return; }
   if (!navigator.gpu) { fail("This browser has no WebGPU, which the game needs. Use an up-to-date Chrome or Edge.", "navigator.gpu is missing"); return; }
   const t0 = Date.now();
+  const move = setInterval(() => { if (over) clearInterval(move); else bar(guess((Date.now() - t0) / 1000)); }, 60);
   const tick = setInterval(() => {
     const s = Math.round((Date.now() - t0) / 1000);
     sub.textContent = s < 15 ? s + tr(" s, about 30 MB on the first visit") : s < 60 ? s + tr(" s, still loading; a slow connection or phone takes longer") : s + tr(" s. Something may be wrong: try reloading the page");
@@ -250,7 +285,13 @@ async function start() {
     await game.ready;
     await picture();
     clearInterval(tick);
-    if (!over) note.style.display = "none";
+    clearInterval(move);
+    if (!over) {
+      try { localStorage.setItem("moo_load_s", String(Math.min(60, Math.max(2, (Date.now() - t0) / 1000)))); } catch {}
+      bar(1);
+      setTimeout(() => { if (!over) note.classList.add("gone"); }, 250);
+      setTimeout(() => { if (!over) note.style.display = "none"; }, 1100);
+    }
     setTimeout(() => { hint.style.display = "none"; }, 7000);
   } catch (e) {
     clearInterval(tick);
