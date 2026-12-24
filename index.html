@@ -67,7 +67,7 @@ const WORDS = {
     "Copy this link into Chrome or Edge itself, in a normal window (not private, and not inside another app).": "Copia este enlace en Chrome o Edge, en una ventana normal (ni privada ni dentro de otra aplicación).",
     "The game can't start in this browser. ": "El juego no puede arrancar en este navegador. ",
     "This browser has no WebGPU, which the game needs. Use an up-to-date Chrome or Edge.": "Este navegador no tiene WebGPU, y el juego lo necesita. Usa una versión actualizada de Chrome o Edge.",
-    " s, about 30 MB on the first visit": " s, unos 30 MB la primera vez",
+    " s, about {mb} MB on the first visit": " s, unos {mb} MB la primera vez",
     " s, still loading; a slow connection or phone takes longer": " s, sigue cargando; con una conexión o un móvil lentos tarda más",
     " s. Something may be wrong: try reloading the page": " s. Puede que algo vaya mal: prueba a recargar la página",
     "Thanks for playing.": "¡Gracias por jugar!",
@@ -88,7 +88,7 @@ const WORDS = {
     "Copy this link into Chrome or Edge itself, in a normal window (not private, and not inside another app).": "Copie ce lien dans Chrome ou Edge, dans une fenêtre normale (ni privée, ni à l'intérieur d'une autre appli).",
     "The game can't start in this browser. ": "Le jeu ne peut pas démarrer dans ce navigateur. ",
     "This browser has no WebGPU, which the game needs. Use an up-to-date Chrome or Edge.": "Ce navigateur n'a pas WebGPU, dont le jeu a besoin. Utilise une version à jour de Chrome ou d'Edge.",
-    " s, about 30 MB on the first visit": " s, environ 30 Mo la première fois",
+    " s, about {mb} MB on the first visit": " s, environ {mb} Mo la première fois",
     " s, still loading; a slow connection or phone takes longer": " s, chargement en cours ; c'est plus long avec une connexion ou un téléphone lents",
     " s. Something may be wrong: try reloading the page": " s. Il y a peut-être un problème : essaie de recharger la page",
     "Thanks for playing.": "Merci d'avoir joué !",
@@ -109,7 +109,7 @@ const WORDS = {
     "Copy this link into Chrome or Edge itself, in a normal window (not private, and not inside another app).": "Kopiere diesen Link direkt in Chrome oder Edge, in ein normales Fenster (nicht privat und nicht in einer anderen App).",
     "The game can't start in this browser. ": "Das Spiel kann in diesem Browser nicht starten. ",
     "This browser has no WebGPU, which the game needs. Use an up-to-date Chrome or Edge.": "Dieser Browser hat kein WebGPU, und das Spiel braucht es. Nimm ein aktuelles Chrome oder Edge.",
-    " s, about 30 MB on the first visit": " s, beim ersten Besuch etwa 30 MB",
+    " s, about {mb} MB on the first visit": " s, beim ersten Besuch etwa {mb} MB",
     " s, still loading; a slow connection or phone takes longer": " s, lädt noch; mit langsamer Verbindung oder langsamem Handy dauert es länger",
     " s. Something may be wrong: try reloading the page": " s. Vielleicht stimmt etwas nicht: Lade die Seite neu",
     "Thanks for playing.": "Danke fürs Spielen!",
@@ -130,7 +130,7 @@ const WORDS = {
     "Copy this link into Chrome or Edge itself, in a normal window (not private, and not inside another app).": "Copie este link no próprio Chrome ou Edge, em uma janela normal (não anônima, nem dentro de outro aplicativo).",
     "The game can't start in this browser. ": "O jogo não pode começar neste navegador. ",
     "This browser has no WebGPU, which the game needs. Use an up-to-date Chrome or Edge.": "Este navegador não tem WebGPU, e o jogo precisa dele. Use um Chrome ou Edge atualizado.",
-    " s, about 30 MB on the first visit": " s, cerca de 30 MB na primeira vez",
+    " s, about {mb} MB on the first visit": " s, cerca de {mb} MB na primeira vez",
     " s, still loading; a slow connection or phone takes longer": " s, ainda carregando; com conexão ou celular lentos demora mais",
     " s. Something may be wrong: try reloading the page": " s. Algo pode estar errado: tente recarregar a página",
     "Thanks for playing.": "Obrigado por jogar!",
@@ -151,7 +151,7 @@ const WORDS = {
     "Copy this link into Chrome or Edge itself, in a normal window (not private, and not inside another app).": "このリンクを Chrome か Edge のふつうのウィンドウで開いてください(シークレットやほかのアプリの中では動きません)。",
     "The game can't start in this browser. ": "このブラウザではゲームを始められません。",
     "This browser has no WebGPU, which the game needs. Use an up-to-date Chrome or Edge.": "このゲームには WebGPU が必要ですが、このブラウザにはありません。最新の Chrome か Edge を使ってください。",
-    " s, about 30 MB on the first visit": "秒、はじめての時は約30 MB",
+    " s, about {mb} MB on the first visit": "秒、はじめての時は約{mb} MB",
     " s, still loading; a slow connection or phone takes longer": "秒、まだ読みこみ中です。回線やスマホがおそいと時間がかかります",
     " s. Something may be wrong: try reloading the page": "秒。うまくいっていないかもしれません。ページを読みこみ直してみてください",
     "Thanks for playing.": "あそんでくれてありがとう！",
@@ -172,7 +172,7 @@ const WORDS = {
     "Copy this link into Chrome or Edge itself, in a normal window (not private, and not inside another app).": "Copia questo link in Chrome o Edge, in una finestra normale (non privata e non dentro un'altra app).",
     "The game can't start in this browser. ": "Il gioco non può partire in questo browser. ",
     "This browser has no WebGPU, which the game needs. Use an up-to-date Chrome or Edge.": "Questo browser non ha WebGPU, che serve al gioco. Usa una versione aggiornata di Chrome o Edge.",
-    " s, about 30 MB on the first visit": " s, circa 30 MB alla prima visita",
+    " s, about {mb} MB on the first visit": " s, circa {mb} MB alla prima visita",
     " s, still loading; a slow connection or phone takes longer": " s, ancora in caricamento; con una connessione o un telefono lenti ci vuole di più",
     " s. Something may be wrong: try reloading the page": " s. Forse qualcosa non va: prova a ricaricare la pagina",
     "Thanks for playing.": "Grazie per aver giocato!",
@@ -309,8 +309,10 @@ async function picture() {
     } catch { return; }
   }
 }
+// what a first visit downloads before play starts, in MB: scripts/publish/site.py measures it in a browser at every publish
+const FIRST_MB = 11;
 // a newer version on the site: the page asks for version.json now and then and offers a refresh. scripts/publish/site.py in the game's repository writes that file and this line; sw.js sees to it that a reload brings the new files
-const VERSION = "5c7e8251a0";
+const VERSION = "5e451486b8";
 function watch() {
   if (!VERSION) return;
   const card = document.getElementById("new"), words = card.querySelector("span"), [yes, no] = card.querySelectorAll("button");
@@ -343,7 +345,7 @@ async function start() {
   const move = setInterval(() => { if (over) clearInterval(move); else bar(guess((Date.now() - t0) / 1000)); }, 60);
   const tick = setInterval(() => {
     const s = Math.round((Date.now() - t0) / 1000);
-    sub.textContent = s < 15 ? s + tr(" s, about 30 MB on the first visit") : s < 60 ? s + tr(" s, still loading; a slow connection or phone takes longer") : s + tr(" s. Something may be wrong: try reloading the page");
+    sub.textContent = s < 15 ? s + (FIRST_MB ? tr(" s, about {mb} MB on the first visit").replace("{mb}", FIRST_MB) : " s") : s < 60 ? s + tr(" s, still loading; a slow connection or phone takes longer") : s + tr(" s. Something may be wrong: try reloading the page");
   }, 1000);
   try {
     const { createGame } = await import("./main.js");
