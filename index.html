@@ -141,6 +141,24 @@ const WORDS = {
     "The game could not start. Reload the page to try again.": "ゲームを始められませんでした。ページを読みこみ直してください。",
     "Rotate to landscape": "スマホを横にしてね",
   },
+  it: {
+    "Loading Moo Moo Run": "Caricamento di Moo Moo Run",
+    "For full screen: tap Share, then Add to Home Screen": "Per lo schermo intero: tocca Condividi, poi Aggiungi alla schermata Home",
+    "Details: ": "Dettagli: ",
+    "Copy this link into Chrome or Edge itself, in a normal window (not private, and not inside another app).": "Copia questo link in Chrome o Edge, in una finestra normale (non privata e non dentro un'altra app).",
+    "The game can't start in this browser. ": "Il gioco non può partire in questo browser. ",
+    "This browser has no WebGPU, which the game needs. Use an up-to-date Chrome or Edge.": "Questo browser non ha WebGPU, che serve al gioco. Usa una versione aggiornata di Chrome o Edge.",
+    " s, about 30 MB on the first visit": " s, circa 30 MB alla prima visita",
+    " s, still loading; a slow connection or phone takes longer": " s, ancora in caricamento; con una connessione o un telefono lenti ci vuole di più",
+    " s. Something may be wrong: try reloading the page": " s. Forse qualcosa non va: prova a ricaricare la pagina",
+    "Thanks for playing.": "Grazie per aver giocato!",
+    "Reload the page to start again.": "Ricarica la pagina per ricominciare.",
+    "The game stopped. Reload the page to start again.": "Il gioco si è fermato. Ricarica la pagina per ricominciare.",
+    "The game could not use the graphics card in this browser. Turn on hardware acceleration in the browser's settings, or update it.": "Il gioco non ha potuto usare la scheda grafica in questo browser. Attiva l'accelerazione hardware nelle impostazioni del browser, oppure aggiornalo.",
+    "This device did not have enough free memory for the game. Close other tabs and reload.": "Questo dispositivo non aveva abbastanza memoria libera per il gioco. Chiudi le altre schede e ricarica.",
+    "The game could not start. Reload the page to try again.": "Il gioco non è riuscito a partire. Ricarica la pagina per riprovare.",
+    "Rotate to landscape": "Gira il telefono",
+  },
 };
 // the device's languages in its own order; ?lang=es wins. The first one we have is used, US English when there is none
 const LANGS = (new URLSearchParams(location.search).get("lang") ?? (navigator.languages?.length ? navigator.languages.join(",") : navigator.language ?? "")).slice(0, 200);
@@ -271,6 +289,8 @@ async function start() {
   try { await isolated(); } catch (e) { fail(tr("The game can't start in this browser. ") + tr(OPEN), e.message); return; }
   if (!navigator.gpu) { fail("This browser has no WebGPU, which the game needs. Use an up-to-date Chrome or Edge.", "navigator.gpu is missing"); return; }
   const t0 = Date.now();
+  let playing = false, shown = 0; // shown: when the player last came back to the page
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) shown = Date.now(); });
   const move = setInterval(() => { if (over) clearInterval(move); else bar(guess((Date.now() - t0) / 1000)); }, 60);
   const tick = setInterval(() => {
     const s = Math.round((Date.now() - t0) / 1000);
@@ -281,9 +301,10 @@ async function start() {
     const p = new URLSearchParams(location.search);
     const game = createGame({ canvas: document.getElementById("canvas"), commands: p.get("commands") ?? "", args: ["--lang", LANGS] });
     game.onexit = () => { over = true; say("Thanks for playing.", "Reload the page to start again."); };
-    game.oncrash = (m) => { clearInterval(tick); fail("The game stopped. Reload the page to start again.", String(m).slice(0, 300)); };
+    game.oncrash = (m) => { clearInterval(tick); fail("The game stopped. Reload the page to start again.", `${playing ? "play" : "load"} ${Math.round((Date.now() - t0) / 1000)} s${Date.now() - shown < 60000 ? ", back " + Math.round((Date.now() - shown) / 1000) + " s" : ""}. ` + String(m).slice(0, 300)); }; // when it stopped says as much as where
     await game.ready;
     await picture();
+    playing = true;
     clearInterval(tick);
     clearInterval(move);
     if (!over) {
