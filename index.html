@@ -262,6 +262,8 @@ addEventListener("blur", letGo);
 addEventListener("pagehide", letGo);
 for (const n of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(n, letGo); // the page moves to another window: iPadOS can take the fingers without a word
 document.addEventListener("visibilitychange", () => { if (document.hidden) letGo(); });
+// in full screen the browser keeps Escape to leave it, and the game's pause menu never hears it: Chrome and Edge hand the key over when asked (holding it still leaves); elsewhere the game pauses when full screen ends
+document.addEventListener("fullscreenchange", () => { if (document.fullscreenElement) navigator.keyboard?.lock?.(["Escape"]).catch(() => {}); else navigator.keyboard?.unlock?.(); });
 // a call, another app or a locked screen stops the sound on iOS ("interrupted"), and the engine wakes only what it stopped itself: wake whatever has played once and stands still, now, a little later, and at the next tap
 const sounds = new Set();
 const kick = async (s) => { await Promise.race([s.suspend().catch(() => {}), new Promise((k) => setTimeout(k, 300))]); if (!document.hidden) s.resume().catch(() => {}); };
@@ -312,7 +314,7 @@ async function picture() {
 // what a first visit downloads before play starts, in MB: scripts/publish/site.py measures it in a browser at every publish
 const FIRST_MB = 11;
 // a newer version on the site: the page asks for version.json now and then and offers a refresh. scripts/publish/site.py in the game's repository writes that file and this line; sw.js sees to it that a reload brings the new files
-const VERSION = "5e451486b8";
+const VERSION = "164ce87315";
 function watch() {
   if (!VERSION) return;
   const card = document.getElementById("new"), words = card.querySelector("span"), [yes, no] = card.querySelectorAll("button");
