@@ -42,16 +42,25 @@ body { background: #000; overflow: hidden; }
 @keyframes fall { to { transform: translate(7vw, 114vh) rotate(300deg); } }
 @media (prefers-reduced-motion: reduce) { #name i, .flake { animation: none; } }
 #hint { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 14px); transform: translateX(-50%); width: max-content; max-width: 90vw; padding: 8px 14px; border-radius: 12px; background: rgba(10,12,18,0.8); color: #fff; font: 14px/1.4 system-ui, sans-serif; text-align: center; display: none; pointer-events: none; }
+#new { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 16px); display: none; align-items: center; gap: 12px; width: max-content; max-width: 94vw; padding: 10px 14px 10px 20px; border: 2.5px solid #2f2b36; border-radius: 18px 14px 20px 13px; background: #f8f2e2 url(splash/paper.webp) center / cover; color: #2f2b36; font: 700 18px/1.25 Moo, "Hiragino Maru Gothic ProN", "Yu Gothic UI", system-ui, sans-serif; transform: translate(-50%, 0); z-index: 5; animation: up 0.45s cubic-bezier(0.2, 1.4, 0.5, 1); }
+#new button { flex: none; min-height: 44px; padding: 6px 18px; border: 2.5px solid #2f2b36; border-radius: 13px 16px 12px 17px; background: #f8f2e2; color: inherit; font: inherit; cursor: pointer; touch-action: manipulation; }
+#new button:first-of-type { background: #f2b43c; }
+@media (max-height: 500px) { #new { font-size: 16px; padding: 7px 9px 7px 16px; gap: 9px; } }
+@keyframes up { from { transform: translate(-50%, 140%); } }
 </style>
 </head>
 <body>
 <canvas id="canvas"></canvas>
 <div id="note"><div><div id="name" role="img" aria-label="Moo Moo Run"></div><div id="track"><b></b><b></b><div id="moo"></div></div><div id="msg">Loading Moo Moo Run</div><div id="sub"></div></div></div>
 <div id="hint">For full screen: tap Share, then Add to Home Screen</div>
+<div id="new" role="status"><span></span><button type="button" tabindex="-1"></button><button type="button" tabindex="-1"></button></div>
 <script type="module">
 // the page's own words, by language; the game has its own table (mm_text_<code>.h). A new language is one more entry here
 const WORDS = {
   es: {
+    "A new version of the game is ready": "Hay una versión nueva del juego",
+    "Refresh": "Actualizar",
+    "Later": "Luego",
     "Loading Moo Moo Run": "Cargando Moo Moo Run",
     "For full screen: tap Share, then Add to Home Screen": "Para verlo a pantalla completa: toca Compartir y luego Añadir a pantalla de inicio",
     "Details: ": "Detalles: ",
@@ -70,6 +79,9 @@ const WORDS = {
     "Rotate to landscape": "Gira el móvil",
   },
   fr: {
+    "A new version of the game is ready": "Une nouvelle version du jeu est prête",
+    "Refresh": "Actualiser",
+    "Later": "Plus tard",
     "Loading Moo Moo Run": "Chargement de Moo Moo Run",
     "For full screen: tap Share, then Add to Home Screen": "Pour le plein écran : touche Partager, puis Sur l'écran d'accueil",
     "Details: ": "Détails : ",
@@ -88,6 +100,9 @@ const WORDS = {
     "Rotate to landscape": "Tourne ton téléphone",
   },
   de: {
+    "A new version of the game is ready": "Eine neue Version des Spiels ist da",
+    "Refresh": "Neu laden",
+    "Later": "Später",
     "Loading Moo Moo Run": "Moo Moo Run wird geladen",
     "For full screen: tap Share, then Add to Home Screen": "Für Vollbild: auf Teilen tippen, dann Zum Home-Bildschirm",
     "Details: ": "Details: ",
@@ -106,6 +121,9 @@ const WORDS = {
     "Rotate to landscape": "Dreh dein Handy quer",
   },
   pt: {
+    "A new version of the game is ready": "Há uma versão nova do jogo",
+    "Refresh": "Atualizar",
+    "Later": "Depois",
     "Loading Moo Moo Run": "Carregando Moo Moo Run",
     "For full screen: tap Share, then Add to Home Screen": "Para tela cheia: toque em Compartilhar e depois em Adicionar à Tela de Início",
     "Details: ": "Detalhes: ",
@@ -124,6 +142,9 @@ const WORDS = {
     "Rotate to landscape": "Vire o celular de lado",
   },
   ja: {
+    "A new version of the game is ready": "ゲームの新しいバージョンがあります",
+    "Refresh": "更新する",
+    "Later": "あとで",
     "Loading Moo Moo Run": "Moo Moo Run を読みこみ中",
     "For full screen: tap Share, then Add to Home Screen": "全画面にするには「共有」から「ホーム画面に追加」",
     "Details: ": "くわしく: ",
@@ -142,6 +163,9 @@ const WORDS = {
     "Rotate to landscape": "スマホを横にしてね",
   },
   it: {
+    "A new version of the game is ready": "C'è una nuova versione del gioco",
+    "Refresh": "Aggiorna",
+    "Later": "Più tardi",
     "Loading Moo Moo Run": "Caricamento di Moo Moo Run",
     "For full screen: tap Share, then Add to Home Screen": "Per lo schermo intero: tocca Condividi, poi Aggiungi alla schermata Home",
     "Details: ": "Dettagli: ",
@@ -285,6 +309,31 @@ async function picture() {
     } catch { return; }
   }
 }
+// a newer version on the site: the page asks for version.json now and then and offers a refresh. scripts/publish/site.py in the game's repository writes that file and this line; sw.js sees to it that a reload brings the new files
+const VERSION = "5c7e8251a0";
+function watch() {
+  if (!VERSION) return;
+  const card = document.getElementById("new"), words = card.querySelector("span"), [yes, no] = card.querySelectorAll("button");
+  let asked = Date.now(), put = "";
+  const check = async () => {
+    if (document.hidden || over || card.style.display === "flex" || Date.now() - asked < 60000) return;
+    asked = Date.now();
+    try {
+      const r = await fetch("version.json", { cache: "no-store" });
+      if (!r.ok) return;
+      const { v } = await r.json();
+      if (!v || v === VERSION || v === put) return;
+      put = v; // "Later" is an answer: not asked again for this one
+      words.textContent = tr("A new version of the game is ready"); yes.textContent = tr("Refresh"); no.textContent = tr("Later");
+      card.style.display = "flex";
+    } catch { /* offline: the next look will do */ }
+  };
+  yes.onclick = () => location.reload();
+  no.onclick = () => { card.style.display = "none"; };
+  for (const b of [yes, no]) b.addEventListener("mousedown", (e) => e.preventDefault()); // the keys stay with the game
+  setInterval(() => { if (Date.now() - asked >= 300000) check(); }, 30000);
+  document.addEventListener("visibilitychange", check);
+}
 async function start() {
   try { await isolated(); } catch (e) { fail(tr("The game can't start in this browser. ") + tr(OPEN), e.message); return; }
   if (!navigator.gpu) { fail("This browser has no WebGPU, which the game needs. Use an up-to-date Chrome or Edge.", "navigator.gpu is missing"); return; }
@@ -305,6 +354,7 @@ async function start() {
     await game.ready;
     await picture();
     playing = true;
+    watch();
     clearInterval(tick);
     clearInterval(move);
     if (!over) {
