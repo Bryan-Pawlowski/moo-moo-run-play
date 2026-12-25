@@ -58,6 +58,9 @@ body { background: #000; overflow: hidden; }
 // the page's own words, by language; the game has its own table (mm_text_<code>.h). A new language is one more entry here
 const WORDS = {
   es: {
+    "The picture stopped while the game was loading. Close other tabs and reload the page. If it happens again, open this link in Safari.": "La imagen se paró mientras el juego cargaba. Cierra otras pestañas y recarga la página. Si vuelve a pasar, abre este enlace en Safari.",
+    "The picture stopped while the game was loading. Close other tabs and reload the page. If it happens again, open this link in Chrome or Edge.": "La imagen se paró mientras el juego cargaba. Cierra otras pestañas y recarga la página. Si vuelve a pasar, abre este enlace en Chrome o Edge.",
+    "The game needs iOS 26 or newer. Update this device in Settings, then open the link again.": "El juego necesita iOS 26 o posterior. Actualiza este dispositivo en Ajustes y vuelve a abrir el enlace.",
     "A new version of the game is ready": "Hay una versión nueva del juego",
     "Refresh": "Actualizar",
     "Later": "Luego",
@@ -79,6 +82,9 @@ const WORDS = {
     "Rotate to landscape": "Gira el móvil",
   },
   fr: {
+    "The picture stopped while the game was loading. Close other tabs and reload the page. If it happens again, open this link in Safari.": "L'image s'est arrêtée pendant le chargement. Ferme d'autres onglets et recharge la page. Si ça recommence, ouvre ce lien dans Safari.",
+    "The picture stopped while the game was loading. Close other tabs and reload the page. If it happens again, open this link in Chrome or Edge.": "L'image s'est arrêtée pendant le chargement. Ferme d'autres onglets et recharge la page. Si ça recommence, ouvre ce lien dans Chrome ou Edge.",
+    "The game needs iOS 26 or newer. Update this device in Settings, then open the link again.": "Le jeu a besoin d'iOS 26 ou plus récent. Mets cet appareil à jour dans Réglages, puis rouvre le lien.",
     "A new version of the game is ready": "Une nouvelle version du jeu est prête",
     "Refresh": "Actualiser",
     "Later": "Plus tard",
@@ -100,6 +106,9 @@ const WORDS = {
     "Rotate to landscape": "Tourne ton téléphone",
   },
   de: {
+    "The picture stopped while the game was loading. Close other tabs and reload the page. If it happens again, open this link in Safari.": "Das Bild ist beim Laden stehen geblieben. Schließe andere Tabs und lade die Seite neu. Passiert es wieder, öffne diesen Link in Safari.",
+    "The picture stopped while the game was loading. Close other tabs and reload the page. If it happens again, open this link in Chrome or Edge.": "Das Bild ist beim Laden stehen geblieben. Schließe andere Tabs und lade die Seite neu. Passiert es wieder, öffne diesen Link in Chrome oder Edge.",
+    "The game needs iOS 26 or newer. Update this device in Settings, then open the link again.": "Das Spiel braucht iOS 26 oder neuer. Aktualisiere dieses Gerät in den Einstellungen und öffne den Link noch einmal.",
     "A new version of the game is ready": "Eine neue Version des Spiels ist da",
     "Refresh": "Neu laden",
     "Later": "Später",
@@ -121,6 +130,9 @@ const WORDS = {
     "Rotate to landscape": "Dreh dein Handy quer",
   },
   pt: {
+    "The picture stopped while the game was loading. Close other tabs and reload the page. If it happens again, open this link in Safari.": "A imagem parou enquanto o jogo carregava. Feche outras abas e recarregue a página. Se acontecer de novo, abra este link no Safari.",
+    "The picture stopped while the game was loading. Close other tabs and reload the page. If it happens again, open this link in Chrome or Edge.": "A imagem parou enquanto o jogo carregava. Feche outras abas e recarregue a página. Se acontecer de novo, abra este link no Chrome ou Edge.",
+    "The game needs iOS 26 or newer. Update this device in Settings, then open the link again.": "O jogo precisa do iOS 26 ou mais recente. Atualize este aparelho em Ajustes e abra o link de novo.",
     "A new version of the game is ready": "Há uma versão nova do jogo",
     "Refresh": "Atualizar",
     "Later": "Depois",
@@ -142,6 +154,9 @@ const WORDS = {
     "Rotate to landscape": "Vire o celular de lado",
   },
   ja: {
+    "The picture stopped while the game was loading. Close other tabs and reload the page. If it happens again, open this link in Safari.": "読みこみの途中で画面が止まりました。ほかのタブを閉じて、ページを読みこみ直してください。また止まるときは、このリンクを Safari で開いてください。",
+    "The picture stopped while the game was loading. Close other tabs and reload the page. If it happens again, open this link in Chrome or Edge.": "読みこみの途中で画面が止まりました。ほかのタブを閉じて、ページを読みこみ直してください。また止まるときは、このリンクを Chrome か Edge で開いてください。",
+    "The game needs iOS 26 or newer. Update this device in Settings, then open the link again.": "このゲームには iOS 26 以降が必要です。「設定」でアップデートしてから、もういちどリンクを開いてください。",
     "A new version of the game is ready": "ゲームの新しいバージョンがあります",
     "Refresh": "更新する",
     "Later": "あとで",
@@ -163,6 +178,9 @@ const WORDS = {
     "Rotate to landscape": "スマホを横にしてね",
   },
   it: {
+    "The picture stopped while the game was loading. Close other tabs and reload the page. If it happens again, open this link in Safari.": "L'immagine si è fermata durante il caricamento. Chiudi le altre schede e ricarica la pagina. Se succede ancora, apri questo link in Safari.",
+    "The picture stopped while the game was loading. Close other tabs and reload the page. If it happens again, open this link in Chrome or Edge.": "L'immagine si è fermata durante il caricamento. Chiudi le altre schede e ricarica la pagina. Se succede ancora, apri questo link in Chrome o Edge.",
+    "The game needs iOS 26 or newer. Update this device in Settings, then open the link again.": "Il gioco richiede iOS 26 o successivo. Aggiorna questo dispositivo in Impostazioni, poi riapri il link.",
     "A new version of the game is ready": "C'è una nuova versione del gioco",
     "Refresh": "Aggiorna",
     "Later": "Più tardi",
@@ -208,6 +226,12 @@ const bar = (p) => document.getElementById("track").style.setProperty("--p", p.t
 const guess = (s) => s < past ? 0.9 * Math.sin((s / past) * 1.35) / Math.sin(1.35) : 0.9 + 0.08 * (1 - Math.exp((past - s) / past));
 const say = (m, s = "") => { note.style.display = "flex"; note.classList.remove("gone"); note.classList.add("halt"); msg.textContent = tr(m); sub.textContent = tr(s); };
 const fail = (m, why) => { if (over) return; over = true; console.error("[page]", m, why); say(m, why ? tr("Details: ") + why : ""); };
+const APPLE = /iPhone|iPod|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1); // every browser on these is Safari underneath
+const STUCK = APPLE ? "The picture stopped while the game was loading. Close other tabs and reload the page. If it happens again, open this link in Safari." : "The picture stopped while the game was loading. Close other tabs and reload the page. If it happens again, open this link in Chrome or Edge.";
+// how the game's worker is doing (moo_worker.js), and who we are: what a photo of the message has to say for us to find the cause
+const health = { frames: 0, moved: Date.now() };
+const state = () => `${health.frames} frames${health.inside ? " + half" : ""}, graphics ${health.done ?? 0}/${health.sent ?? 0}, pushed ${health.forced ?? 0}${health.lost ? ", lost: " + health.lost : ""}${health.error ? ", " + health.error : ""}. ` + (navigator.userAgent.match(/(?:iPhone )?OS \d+_\d+|Android \d+|(?:Ddg|DuckDuckGo|OPR|OPT|CriOS|FxiOS|EdgiOS|EdgA|SamsungBrowser|Chrome|Version)\/[\d.]+/g) ?? []).join(" ");
+window.Worker = class extends window.Worker { constructor(u, o) { super(String(u).endsWith("/main_worker.js") ? new URL("./moo_worker.js", location.href) : u, o); } };
 const OPEN = "Copy this link into Chrome or Edge itself, in a normal window (not private, and not inside another app).";
 // phones and tablets: the first tap goes full screen, and the game's own menu has the button after that; an iPhone has no such call, only the home screen icon. Held upright, the engine's rotate prompt covers the menu, so any tap there counts
 const touch = matchMedia("(pointer: coarse)").matches, hint = document.getElementById("hint");
@@ -297,12 +321,16 @@ async function isolated() {
 }
 // the engine is ready on its first frame, but the screen stays dark until the world is in. The game says when its dark cover is off (MooSceneShown);
 // the brightness alone is only the way out if it never says so, and has to last: one bright frame may still have the cover to come
+// false: no frame has come for 40 s with the page in view, or there is nothing to see after four minutes
 async function picture(told) {
   const c = document.createElement("canvas"); c.width = c.height = 16;
   const g = c.getContext("2d", { willReadFrequently: true });
   let since = 0, heard = 0;
-  for (const end = Date.now() + 90000; Date.now() < end && !over; ) {
+  health.moved = Date.now();
+  for (const end = Date.now() + 240000; Date.now() < end && !over; ) {
     await new Promise((r) => setTimeout(r, 60));
+    if (document.hidden) health.moved = Date.now();
+    if (Date.now() - health.moved > 40000) return false;
     if (told.at && !heard) heard = Date.now();
     try {
       g.clearRect(0, 0, 16, 16);
@@ -311,15 +339,16 @@ async function picture(told) {
       let lit = 0;
       for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] > 60) lit++;
       if (lit <= 40) since = 0;
-      else if (heard || Date.now() - (since ||= Date.now()) > 15000) return;
-    } catch { if (heard) return; } // a browser that won't show us the picture: the game's word is enough
-    if (heard && Date.now() - heard > 4000) return; // a very dark place
+      else if (heard || Date.now() - (since ||= Date.now()) > 15000) return true;
+    } catch { if (heard) return true; } // a browser that won't show us the picture: the game's word is enough
+    if (heard && Date.now() - heard > 4000) return true; // a very dark place
   }
+  return over;
 }
 // what a first visit downloads before play starts, in MB: scripts/publish/site.py measures it in a browser at every publish
 const FIRST_MB = 11;
 // a newer version on the site: the page asks for version.json now and then and offers a refresh. scripts/publish/site.py in the game's repository writes that file and this line; sw.js sees to it that a reload brings the new files
-const VERSION = "1ff0a2c0e9";
+const VERSION = "f6f17ace05";
 function watch() {
   if (!VERSION) return;
   const card = document.getElementById("new"), words = card.querySelector("span"), [yes, no] = card.querySelectorAll("button");
@@ -345,6 +374,7 @@ function watch() {
 }
 async function start() {
   try { await isolated(); } catch (e) { fail(tr("The game can't start in this browser. ") + tr(OPEN), e.message); return; }
+  if (!navigator.gpu && APPLE) { fail("The game needs iOS 26 or newer. Update this device in Settings, then open the link again.", "navigator.gpu is missing. " + state()); return; }
   if (!navigator.gpu) { fail("This browser has no WebGPU, which the game needs. Use an up-to-date Chrome or Edge.", "navigator.gpu is missing"); return; }
   const t0 = Date.now();
   let playing = false, shown = 0; // shown: when the player last came back to the page
@@ -357,13 +387,13 @@ async function start() {
   try {
     const [{ createGame }, { hostMessages }] = await Promise.all([import("./main.js"), import("./host_messages.gen.js")]);
     const p = new URLSearchParams(location.search);
-    const game = createGame({ canvas: document.getElementById("canvas"), commands: p.get("commands") ?? "", args: ["--lang", LANGS] });
-    game.onexit = () => { over = true; say("Thanks for playing.", "Reload the page to start again."); };
+    const game = createGame({ canvas: document.getElementById("canvas"), commands: p.get("commands") ?? "", args: ["--lang", LANGS], onEngineMessage: (m) => { if (m?.type === "moo_health") { if (m.frames !== health.frames) health.moved = Date.now(); Object.assign(health, m); } } });
+    game.onexit = () => { if (health.lost) { clearInterval(tick); fail(playing ? "The game stopped. Reload the page to start again." : STUCK, state()); return; } over = true; say("Thanks for playing.", "Reload the page to start again."); };
     game.oncrash = (m) => { clearInterval(tick); fail("The game stopped. Reload the page to start again.", `${playing ? "play" : "load"} ${Math.round((Date.now() - t0) / 1000)} s${Date.now() - shown < 60000 ? ", back " + Math.round((Date.now() - shown) / 1000) + " s" : ""}. ` + String(m).slice(0, 300)); }; // when it stopped says as much as where
     const told = { at: 0 };
     hostMessages(game).on.moo_scene_shown(() => { told.at = Date.now(); });
     await game.ready;
-    await picture(told);
+    if (!(await picture(told))) { clearInterval(tick); clearInterval(move); fail(STUCK, state()); try { game.stop(); } catch {} return; }
     playing = true;
     watch();
     clearInterval(tick);
