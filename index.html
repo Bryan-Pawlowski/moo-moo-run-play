@@ -314,7 +314,7 @@ async function picture() {
 // what a first visit downloads before play starts, in MB: scripts/publish/site.py measures it in a browser at every publish
 const FIRST_MB = 11;
 // a newer version on the site: the page asks for version.json now and then and offers a refresh. scripts/publish/site.py in the game's repository writes that file and this line; sw.js sees to it that a reload brings the new files
-const VERSION = "164ce87315";
+const VERSION = "2387c4e28d";
 function watch() {
   if (!VERSION) return;
   const card = document.getElementById("new"), words = card.querySelector("span"), [yes, no] = card.querySelectorAll("button");
