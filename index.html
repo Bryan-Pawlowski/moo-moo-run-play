@@ -295,26 +295,31 @@ async function isolated() {
   location.reload();
   return new Promise(() => {});
 }
-// the engine is ready on its first frame, but the screen stays black until its shaders are built: wait for a frame with something in it
-async function picture() {
+// the engine is ready on its first frame, but the screen stays dark until the world is in. The game says when its dark cover is off (MooSceneShown);
+// the brightness alone is only the way out if it never says so, and has to last: one bright frame may still have the cover to come
+async function picture(told) {
   const c = document.createElement("canvas"); c.width = c.height = 16;
   const g = c.getContext("2d", { willReadFrequently: true });
+  let since = 0, heard = 0;
   for (const end = Date.now() + 90000; Date.now() < end && !over; ) {
-    await new Promise((r) => setTimeout(r, 150));
+    await new Promise((r) => setTimeout(r, 60));
+    if (told.at && !heard) heard = Date.now();
     try {
       g.clearRect(0, 0, 16, 16);
       g.drawImage(document.getElementById("canvas"), 0, 0, 16, 16);
       const d = g.getImageData(0, 0, 16, 16).data;
       let lit = 0;
       for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] > 60) lit++;
-      if (lit > 40) return;
-    } catch { return; }
+      if (lit <= 40) since = 0;
+      else if (heard || Date.now() - (since ||= Date.now()) > 15000) return;
+    } catch { if (heard) return; } // a browser that won't show us the picture: the game's word is enough
+    if (heard && Date.now() - heard > 4000) return; // a very dark place
   }
 }
 // what a first visit downloads before play starts, in MB: scripts/publish/site.py measures it in a browser at every publish
 const FIRST_MB = 11;
 // a newer version on the site: the page asks for version.json now and then and offers a refresh. scripts/publish/site.py in the game's repository writes that file and this line; sw.js sees to it that a reload brings the new files
-const VERSION = "2387c4e28d";
+const VERSION = "65935fbd4c";
 function watch() {
   if (!VERSION) return;
   const card = document.getElementById("new"), words = card.querySelector("span"), [yes, no] = card.querySelectorAll("button");
@@ -350,13 +355,15 @@ async function start() {
     sub.textContent = s < 15 ? s + (FIRST_MB ? tr(" s, about {mb} MB on the first visit").replace("{mb}", FIRST_MB) : " s") : s < 60 ? s + tr(" s, still loading; a slow connection or phone takes longer") : s + tr(" s. Something may be wrong: try reloading the page");
   }, 1000);
   try {
-    const { createGame } = await import("./main.js");
+    const [{ createGame }, { hostMessages }] = await Promise.all([import("./main.js"), import("./host_messages.gen.js")]);
     const p = new URLSearchParams(location.search);
     const game = createGame({ canvas: document.getElementById("canvas"), commands: p.get("commands") ?? "", args: ["--lang", LANGS] });
     game.onexit = () => { over = true; say("Thanks for playing.", "Reload the page to start again."); };
     game.oncrash = (m) => { clearInterval(tick); fail("The game stopped. Reload the page to start again.", `${playing ? "play" : "load"} ${Math.round((Date.now() - t0) / 1000)} s${Date.now() - shown < 60000 ? ", back " + Math.round((Date.now() - shown) / 1000) + " s" : ""}. ` + String(m).slice(0, 300)); }; // when it stopped says as much as where
+    const told = { at: 0 };
+    hostMessages(game).on.moo_scene_shown(() => { told.at = Date.now(); });
     await game.ready;
-    await picture();
+    await picture(told);
     playing = true;
     watch();
     clearInterval(tick);
