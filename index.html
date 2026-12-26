@@ -269,6 +269,14 @@ window.Worker = class extends window.Worker {
   constructor(u, o) { const main = String(u).endsWith("/main_worker.js"); super(main ? new URL("moo_worker.js", String(u)) : u, o); if (main) { engine = this; this.addEventListener("message", (e) => { if (e.data?.type === "moo_photo") showPhoto(e.data); }); } }
   postMessage(m, ...rest) { if (m?.type === "resize") sized = m; super.postMessage(m, ...rest); }
 };
+// a size told while the game loads is lost: the engine takes the canvas's first size once more when its graphics start. Full screen on the loading picture then came out stretched, every touch beside its button. So it is told again when the first frames have run, and looked at again after every full screen
+let settled = false;
+const tellSize = (again) => {
+  const c = document.getElementById("canvas"); if (!engine || !sized || !c.clientWidth || (!again && sized.width === c.clientWidth && sized.height === c.clientHeight)) return;
+  console.log(`[page] size told again: ${c.clientWidth}x${c.clientHeight}`);
+  engine.postMessage({ ...sized, width: c.clientWidth, height: c.clientHeight });
+};
+for (const n of ["fullscreenchange", "orientationchange"]) (n[0] === "f" ? document : window).addEventListener(n, () => { for (const ms of [300, 1000, 2500]) setTimeout(tellSize, ms, false); });
 // the one-threaded build shares no memory with the sound thread: the game says where its mix is, its worker posts it, and moo_sound.js plays it
 const startSound = async (d) => {
   try {
@@ -468,7 +476,7 @@ async function picture(told) {
 // what a first visit downloads before play starts, in MB: scripts/publish/site.py measures it in a browser at every publish
 const FIRST_MB = 11;
 // a newer version on the site: the page asks for version.json now and then and offers a refresh. scripts/publish/site.py in the game's repository writes that file and this line; sw.js sees to it that a reload brings the new files
-const VERSION = "46eb7d38d1";
+const VERSION = "eb629558fe";
 function watch() {
   if (!VERSION) return;
   const card = document.getElementById("new"), words = card.querySelector("span"), [yes, no] = card.querySelectorAll("button");
@@ -507,7 +515,7 @@ async function start() {
   try {
     const [{ createGame }, { hostMessages }] = await Promise.all(solo ? [import("./solo/main.js"), import("./solo/host_messages.gen.js")] : [import("./main.js"), import("./host_messages.gen.js")]);
     const p = new URLSearchParams(location.search);
-    const game = createGame({ ...(solo ? { baseUrl: new URL("./", location.href).href, wasmUrl: new URL("./solo/game.wasm", location.href).href } : {}), canvas: document.getElementById("canvas"), commands: p.get("commands") ?? "", args: ["--lang", LANGS, "--phone", APPLE ? "apple" : "other", ...(solo ? ["--sound", "page"] : [])], onEngineMessage: (m) => { if (m?.type === "moo_health") { if (m.frames !== health.frames) health.moved = Date.now(); Object.assign(health, m); } } });
+    const game = createGame({ ...(solo ? { baseUrl: new URL("./", location.href).href, wasmUrl: new URL("./solo/game.wasm", location.href).href } : {}), canvas: document.getElementById("canvas"), commands: p.get("commands") ?? "", args: ["--lang", LANGS, "--phone", APPLE ? "apple" : "other", ...(solo ? ["--sound", "page"] : [])], onEngineMessage: (m) => { if (m?.type === "moo_health") { if (m.frames !== health.frames) health.moved = Date.now(); Object.assign(health, m); if (!settled && m.frames > 0) { settled = true; tellSize(true); } } } });
     game.onexit = () => { if (health.lost) { clearInterval(tick); fail(playing ? "The game stopped. Reload the page to start again." : STUCK, state()); return; } over = true; say("Thanks for playing.", "Reload the page to start again."); };
     game.oncrash = (m) => { clearInterval(tick); fail("The game stopped. Reload the page to start again.", `${playing ? "play" : "load"} ${Math.round((Date.now() - t0) / 1000)} s${Date.now() - shown < 60000 ? ", back " + Math.round((Date.now() - shown) / 1000) + " s" : ""}. ` + String(m).slice(0, 300)); }; // when it stopped says as much as where
     const told = { at: 0 };
