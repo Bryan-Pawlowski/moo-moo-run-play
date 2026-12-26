@@ -1,0 +1,1 @@
+function y(j,k,x){j.setUint32(k+0,x.load_ms??0,!0)}function z(j,k){return{load_ms:j.getUint32(k+0,!0)}}var B={hash:0x6895b7593a6476aan,messages:{moo_scene_shown:{tag:16,size:4,toHost:!0,encode:y,decode:z}}};function D(j){return j.host(B)}export{D as hostMessages,B as HOST_SCHEMA};

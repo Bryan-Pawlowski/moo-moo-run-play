@@ -230,9 +230,11 @@ const APPLE = /iPhone|iPod|iPad/.test(navigator.userAgent) || (/Macintosh/.test(
 const STUCK = APPLE ? "The picture stopped while the game was loading. Close other tabs and reload the page. If it happens again, open this link in Safari." : "The picture stopped while the game was loading. Close other tabs and reload the page. If it happens again, open this link in Chrome or Edge.";
 // how the game's worker is doing (moo_worker.js), and who we are: what a photo of the message has to say for us to find the cause
 const health = { frames: 0, moved: Date.now() };
-const state = () => `${health.frames} frames${health.inside ? " + half" : ""}, graphics ${health.done ?? 0}/${health.sent ?? 0}, pushed ${health.forced ?? 0}${health.lost ? ", lost: " + health.lost : ""}${health.error ? ", " + health.error : ""}. ` + (navigator.userAgent.match(/(?:iPhone )?OS \d+_\d+|Android \d+|(?:Ddg|DuckDuckGo|OPR|OPT|CriOS|FxiOS|EdgiOS|EdgA|SamsungBrowser|Chrome|Version)\/[\d.]+/g) ?? []).join(" ");
-window.Worker = class extends window.Worker { constructor(u, o) { super(String(u).endsWith("/main_worker.js") ? new URL("./moo_worker.js", location.href) : u, o); } };
-const OPEN = "Copy this link into Chrome or Edge itself, in a normal window (not private, and not inside another app).";
+// the same game built with one thread (the solo folder): for a browser that shares no memory between threads (DuckDuckGo on Android), for the iPhone browsers that froze with two, and after any load that froze. ?solo asks for it
+const kept = (k, v) => { try { if (v !== undefined) sessionStorage.setItem(k, v); return sessionStorage.getItem(k); } catch { return null; } };
+let solo = new URLSearchParams(location.search).has("solo") || kept("moo_solo") === "1" || (APPLE && /DuckDuckGo|Ddg\/|OPT\/|OPiOS|OPR\//.test(navigator.userAgent));
+const state = () => `${solo ? "solo, " : ""}${health.frames} frames${health.inside ? " + half" : ""}, graphics ${health.done ?? 0}/${health.sent ?? 0}, pushed ${health.forced ?? 0}${health.lost ? ", lost: " + health.lost : ""}${health.error ? ", " + health.error : ""}. ` + (navigator.userAgent.match(/(?:iPhone )?OS \d+_\d+|Android \d+|(?:Ddg|DuckDuckGo|OPR|OPT|CriOS|FxiOS|EdgiOS|EdgA|SamsungBrowser|Chrome|Version)\/[\d.]+/g) ?? []).join(" ");
+window.Worker = class extends window.Worker { constructor(u, o) { super(String(u).endsWith("/main_worker.js") ? new URL("moo_worker.js", String(u)) : u, o); } };
 // phones and tablets: the first tap goes full screen, and the game's own menu has the button after that; an iPhone has no such call, only the home screen icon. Held upright, the engine's rotate prompt covers the menu, so any tap there counts
 const touch = matchMedia("(pointer: coarse)").matches, hint = document.getElementById("hint");
 const installed = navigator.standalone === true || matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches;
@@ -321,7 +323,7 @@ async function isolated() {
 }
 // the engine is ready on its first frame, but the screen stays dark until the world is in. The game says when its dark cover is off (MooSceneShown);
 // the brightness alone is only the way out if it never says so, and has to last: one bright frame may still have the cover to come
-// false: no frame has come for 40 s with the page in view, or there is nothing to see after four minutes
+// false: no frame has come for 40 s (25 with threads: there is another build to try) with the page in view, or there is nothing to see after four minutes
 async function picture(told) {
   const c = document.createElement("canvas"); c.width = c.height = 16;
   const g = c.getContext("2d", { willReadFrequently: true });
@@ -330,7 +332,7 @@ async function picture(told) {
   for (const end = Date.now() + 240000; Date.now() < end && !over; ) {
     await new Promise((r) => setTimeout(r, 60));
     if (document.hidden) health.moved = Date.now();
-    if (Date.now() - health.moved > 40000) return false;
+    if (Date.now() - health.moved > (solo ? 40000 : 25000)) return false;
     if (told.at && !heard) heard = Date.now();
     try {
       g.clearRect(0, 0, 16, 16);
@@ -348,7 +350,7 @@ async function picture(told) {
 // what a first visit downloads before play starts, in MB: scripts/publish/site.py measures it in a browser at every publish
 const FIRST_MB = 11;
 // a newer version on the site: the page asks for version.json now and then and offers a refresh. scripts/publish/site.py in the game's repository writes that file and this line; sw.js sees to it that a reload brings the new files
-const VERSION = "f6f17ace05";
+const VERSION = "e6deb05a45";
 function watch() {
   if (!VERSION) return;
   const card = document.getElementById("new"), words = card.querySelector("span"), [yes, no] = card.querySelectorAll("button");
@@ -373,7 +375,7 @@ function watch() {
   document.addEventListener("visibilitychange", check);
 }
 async function start() {
-  try { await isolated(); } catch (e) { fail(tr("The game can't start in this browser. ") + tr(OPEN), e.message); return; }
+  if (!solo) try { await isolated(); } catch (e) { solo = true; console.log("[page] one thread:", e.message); }
   if (!navigator.gpu && APPLE) { fail("The game needs iOS 26 or newer. Update this device in Settings, then open the link again.", "navigator.gpu is missing. " + state()); return; }
   if (!navigator.gpu) { fail("This browser has no WebGPU, which the game needs. Use an up-to-date Chrome or Edge.", "navigator.gpu is missing"); return; }
   const t0 = Date.now();
@@ -385,15 +387,17 @@ async function start() {
     sub.textContent = s < 15 ? s + (FIRST_MB ? tr(" s, about {mb} MB on the first visit").replace("{mb}", FIRST_MB) : " s") : s < 60 ? s + tr(" s, still loading; a slow connection or phone takes longer") : s + tr(" s. Something may be wrong: try reloading the page");
   }, 1000);
   try {
-    const [{ createGame }, { hostMessages }] = await Promise.all([import("./main.js"), import("./host_messages.gen.js")]);
+    const [{ createGame }, { hostMessages }] = await Promise.all(solo ? [import("./solo/main.js"), import("./solo/host_messages.gen.js")] : [import("./main.js"), import("./host_messages.gen.js")]);
     const p = new URLSearchParams(location.search);
-    const game = createGame({ canvas: document.getElementById("canvas"), commands: p.get("commands") ?? "", args: ["--lang", LANGS], onEngineMessage: (m) => { if (m?.type === "moo_health") { if (m.frames !== health.frames) health.moved = Date.now(); Object.assign(health, m); } } });
+    const game = createGame({ ...(solo ? { baseUrl: new URL("./", location.href).href, wasmUrl: new URL("./solo/game.wasm", location.href).href } : {}), canvas: document.getElementById("canvas"), commands: p.get("commands") ?? "", args: ["--lang", LANGS], onEngineMessage: (m) => { if (m?.type === "moo_health") { if (m.frames !== health.frames) health.moved = Date.now(); Object.assign(health, m); } } });
     game.onexit = () => { if (health.lost) { clearInterval(tick); fail(playing ? "The game stopped. Reload the page to start again." : STUCK, state()); return; } over = true; say("Thanks for playing.", "Reload the page to start again."); };
     game.oncrash = (m) => { clearInterval(tick); fail("The game stopped. Reload the page to start again.", `${playing ? "play" : "load"} ${Math.round((Date.now() - t0) / 1000)} s${Date.now() - shown < 60000 ? ", back " + Math.round((Date.now() - shown) / 1000) + " s" : ""}. ` + String(m).slice(0, 300)); }; // when it stopped says as much as where
     const told = { at: 0 };
     hostMessages(game).on.moo_scene_shown(() => { told.at = Date.now(); });
     await game.ready;
-    if (!(await picture(told))) { clearInterval(tick); clearInterval(move); fail(STUCK, state()); try { game.stop(); } catch {} return; }
+    if (!(await picture(told))) {
+      if (!solo && kept("moo_solo", "1") === "1") { location.reload(); return; } // the load froze: once more, with one thread
+      clearInterval(tick); clearInterval(move); fail(STUCK, state()); try { game.stop(); } catch {} return; }
     playing = true;
     watch();
     clearInterval(tick);
