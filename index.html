@@ -314,6 +314,18 @@ let asking = 0, byTap = 0, quiet = 0, armed = false, tries = 0, left = 0;
 let leftover = false; // the page before this refresh was full screen: only then may a "yes" that changes nothing be a leftover
 try { leftover = sessionStorage.moo_full === "1"; delete sessionStorage.moo_full; } catch {}
 const plainFull = Element.prototype.requestFullscreen, plainExit = document.exitFullscreen;
+// Chromium answers "not granted" to a page whose view has no focus, and DuckDuckGo on Android gives the focus away each time full screen ends: it worked once and never again. A page that is handed the right to go full screen is let through all the same, and gets its focus back; a page may hand it to itself, with a touch
+let lend = /Ddg\/|DuckDuckGo|; wv\)/.test(navigator.userAgent), lent = false, had = true;
+const askFull = (root) => new Promise((yes, no) => {
+  const go = () => { try { Promise.resolve(plainFull.call(root, { navigationUI: "hide" })).then(yes, no); } catch (e) { no(e); } };
+  lent = false; had = document.hasFocus();
+  if (!APPLE && (lend || !had)) try {
+    const c = "moo_full " + Date.now(), on = (e) => { if (e.source !== window || e.data !== c) return; removeEventListener("message", on); go(); };
+    addEventListener("message", on);
+    try { window.postMessage(c, { targetOrigin: location.origin, delegate: "fullscreen" }); lent = true; return; } catch { removeEventListener("message", on); }
+  } catch {}
+  go();
+});
 const noFull = (why) => { if (APPLE || document.fullscreenElement || Date.now() < quiet) return; console.log("[page] no full screen:", why); hint.textContent = tr("This browser did not go full screen. Open the game in Chrome or Samsung Internet for that.") + " (" + why + ")"; hint.style.display = "block"; clearTimeout(noFull.t); noFull.t = setTimeout(() => { hint.style.display = "none"; }, 9000); };
 // after a refresh DuckDuckGo on Android still holds the old page's full screen: it turns the first request down, or says yes and does nothing, and lets go of the old one as it does. So the next tap asks again
 const again = (why) => {
@@ -330,14 +342,17 @@ const goFull = () => {
   const was = innerWidth * innerHeight, mine = asking;
   const root = document.documentElement, late = setTimeout(() => { asking = 0; noFull("no answer"); }, 2500);
   if (!plainFull) { clearTimeout(late); asking = 0; noFull("not offered"); return Promise.resolve(); }
-  return Promise.resolve(plainFull.call(root, { navigationUI: "hide" })).then(() => {
+  return askFull(root).then(() => {
     clearTimeout(late); hint.style.display = "none";
     setTimeout(() => { // did it really happen?
       if (left > mine || APPLE) return;
       const now = innerWidth * innerHeight;
       if (document.fullscreenElement && (!leftover || now > was * 1.03 || now > screen.width * screen.height * 0.9)) { tries = 0; leftover = false; } else again(document.fullscreenElement ? "no change" : "turned down");
     }, 1300);
-  }, (e) => { clearTimeout(late); asking = 0; noFull(String(e?.message || e).slice(0, 90)); });
+  }, (e) => {
+    clearTimeout(late); asking = 0; const why = String(e?.message || e).slice(0, 90);
+    if (/not granted/i.test(why) && !lent) { lend = true; again(why); } else noFull(why + (lent ? ", handed over" : "") + (had ? "" : ", no focus"));
+  });
 };
 document.getElementById("canvas").requestFullscreen = () => { quiet = 0; return goFull(); }; // the game's button: a refusal is told
 addEventListener("beforeunload", () => { if (document.fullscreenElement) try { sessionStorage.moo_full = "1"; plainExit.call(document).catch(() => {}); } catch {} }); // a refresh: leave properly, so the browser lets go
@@ -453,7 +468,7 @@ async function picture(told) {
 // what a first visit downloads before play starts, in MB: scripts/publish/site.py measures it in a browser at every publish
 const FIRST_MB = 11;
 // a newer version on the site: the page asks for version.json now and then and offers a refresh. scripts/publish/site.py in the game's repository writes that file and this line; sw.js sees to it that a reload brings the new files
-const VERSION = "bc7011526d";
+const VERSION = "46eb7d38d1";
 function watch() {
   if (!VERSION) return;
   const card = document.getElementById("new"), words = card.querySelector("span"), [yes, no] = card.querySelectorAll("button");
