@@ -41,6 +41,11 @@ body { background: #000; overflow: hidden; }
 @keyframes trot { to { background-position-x: calc(var(--m) * -8); } }
 @keyframes fall { to { transform: translate(7vw, 114vh) rotate(300deg); } }
 @media (prefers-reduced-motion: reduce) { #name i, .flake { animation: none; } }
+#photo { position: fixed; inset: 0; z-index: 30; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: calc(env(safe-area-inset-top) + 10px) calc(env(safe-area-inset-right) + 14px) calc(env(safe-area-inset-bottom) + 10px) calc(env(safe-area-inset-left) + 14px); background: rgba(16,14,24,0.82); }
+#photo img { min-height: 0; max-width: 100%; max-height: calc(100% - 62px); border: 8px solid #f8f2e2; border-radius: 6px; box-shadow: 0 8px 30px rgba(0,0,0,0.5); transform: rotate(-0.6deg); -webkit-touch-callout: default; }
+#photo div { display: flex; gap: 12px; }
+#photo button { min-width: 110px; min-height: 44px; padding: 8px 18px; border: 2px solid #2f2b36; border-radius: 12px; background: #f8f2e2; color: #2f2b36; font: 600 17px/1.2 system-ui, sans-serif; }
+#photo button:first-child:not([hidden]) { background: #faca42; }
 #hint { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 14px); transform: translateX(-50%); width: max-content; max-width: 90vw; padding: 8px 14px; border-radius: 12px; background: rgba(10,12,18,0.8); color: #fff; font: 14px/1.4 system-ui, sans-serif; text-align: center; display: none; pointer-events: none; }
 #new { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 16px); display: none; align-items: center; gap: 12px; width: max-content; max-width: 94vw; padding: 10px 14px 10px 20px; border: 2.5px solid #2f2b36; border-radius: 18px 14px 20px 13px; background: #f8f2e2 url(splash/paper.webp) center / cover; color: #2f2b36; font: 700 18px/1.25 Moo, "Hiragino Maru Gothic ProN", "Yu Gothic UI", system-ui, sans-serif; transform: translate(-50%, 0); z-index: 5; animation: up 0.45s cubic-bezier(0.2, 1.4, 0.5, 1); }
 #new button { flex: none; min-height: 44px; padding: 6px 18px; border: 2.5px solid #2f2b36; border-radius: 13px 16px 12px 17px; background: #f8f2e2; color: inherit; font: inherit; cursor: pointer; touch-action: manipulation; }
@@ -52,12 +57,16 @@ body { background: #000; overflow: hidden; }
 <body>
 <canvas id="canvas"></canvas>
 <div id="note"><div><div id="name" role="img" aria-label="Moo Moo Run"></div><div id="track"><b></b><b></b><div id="moo"></div></div><div id="msg">Loading Moo Moo Run</div><div id="sub"></div></div></div>
+<div id="photo"><img alt=""><div><button id="photo-share">Share</button><button id="photo-save">Save</button><button id="photo-back">Back</button></div></div>
 <div id="hint">For full screen: tap Share, then Add to Home Screen</div>
 <div id="new" role="status"><span></span><button type="button" tabindex="-1"></button><button type="button" tabindex="-1"></button></div>
 <script type="module">
 // the page's own words, by language; the game has its own table (mm_text_<code>.h). A new language is one more entry here
 const WORDS = {
   es: {
+    "Tap once more for full screen.": "Toca una vez más para la pantalla completa.",
+    "This browser did not hand over the photo.": "Este navegador no entregó la foto.",
+    "Share": "Compartir", "Save": "Guardar", "Back": "Volver",
     "This browser did not go full screen. Open the game in Chrome or Samsung Internet for that.": "Este navegador no ha pasado a pantalla completa. Para eso, abre el juego en Chrome o Samsung Internet.",
     "The picture stopped while the game was loading. Close other tabs and reload the page. If it happens again, open this link in Safari.": "La imagen se paró mientras el juego cargaba. Cierra otras pestañas y recarga la página. Si vuelve a pasar, abre este enlace en Safari.",
     "The picture stopped while the game was loading. Close other tabs and reload the page. If it happens again, open this link in Chrome or Edge.": "La imagen se paró mientras el juego cargaba. Cierra otras pestañas y recarga la página. Si vuelve a pasar, abre este enlace en Chrome o Edge.",
@@ -83,6 +92,9 @@ const WORDS = {
     "Rotate to landscape": "Gira el móvil",
   },
   fr: {
+    "Tap once more for full screen.": "Touchez encore une fois pour le plein écran.",
+    "This browser did not hand over the photo.": "Ce navigateur n'a pas remis la photo.",
+    "Share": "Partager", "Save": "Enregistrer", "Back": "Retour",
     "This browser did not go full screen. Open the game in Chrome or Samsung Internet for that.": "Ce navigateur n'est pas passé en plein écran. Pour cela, ouvre le jeu dans Chrome ou Samsung Internet.",
     "The picture stopped while the game was loading. Close other tabs and reload the page. If it happens again, open this link in Safari.": "L'image s'est arrêtée pendant le chargement. Ferme d'autres onglets et recharge la page. Si ça recommence, ouvre ce lien dans Safari.",
     "The picture stopped while the game was loading. Close other tabs and reload the page. If it happens again, open this link in Chrome or Edge.": "L'image s'est arrêtée pendant le chargement. Ferme d'autres onglets et recharge la page. Si ça recommence, ouvre ce lien dans Chrome ou Edge.",
@@ -108,6 +120,9 @@ const WORDS = {
     "Rotate to landscape": "Tourne ton téléphone",
   },
   de: {
+    "Tap once more for full screen.": "Für Vollbild noch einmal tippen.",
+    "This browser did not hand over the photo.": "Dieser Browser hat das Foto nicht herausgegeben.",
+    "Share": "Teilen", "Save": "Speichern", "Back": "Zurück",
     "This browser did not go full screen. Open the game in Chrome or Samsung Internet for that.": "Dieser Browser ist nicht in den Vollbildmodus gegangen. Öffne das Spiel dafür in Chrome oder Samsung Internet.",
     "The picture stopped while the game was loading. Close other tabs and reload the page. If it happens again, open this link in Safari.": "Das Bild ist beim Laden stehen geblieben. Schließe andere Tabs und lade die Seite neu. Passiert es wieder, öffne diesen Link in Safari.",
     "The picture stopped while the game was loading. Close other tabs and reload the page. If it happens again, open this link in Chrome or Edge.": "Das Bild ist beim Laden stehen geblieben. Schließe andere Tabs und lade die Seite neu. Passiert es wieder, öffne diesen Link in Chrome oder Edge.",
@@ -133,6 +148,9 @@ const WORDS = {
     "Rotate to landscape": "Dreh dein Handy quer",
   },
   pt: {
+    "Tap once more for full screen.": "Toque mais uma vez para tela cheia.",
+    "This browser did not hand over the photo.": "Este navegador não entregou a foto.",
+    "Share": "Compartilhar", "Save": "Salvar", "Back": "Voltar",
     "This browser did not go full screen. Open the game in Chrome or Samsung Internet for that.": "Este navegador não entrou em tela cheia. Para isso, abra o jogo no Chrome ou no Samsung Internet.",
     "The picture stopped while the game was loading. Close other tabs and reload the page. If it happens again, open this link in Safari.": "A imagem parou enquanto o jogo carregava. Feche outras abas e recarregue a página. Se acontecer de novo, abra este link no Safari.",
     "The picture stopped while the game was loading. Close other tabs and reload the page. If it happens again, open this link in Chrome or Edge.": "A imagem parou enquanto o jogo carregava. Feche outras abas e recarregue a página. Se acontecer de novo, abra este link no Chrome ou Edge.",
@@ -158,6 +176,9 @@ const WORDS = {
     "Rotate to landscape": "Vire o celular de lado",
   },
   ja: {
+    "Tap once more for full screen.": "もう一度タップすると全画面になります。",
+    "This browser did not hand over the photo.": "このブラウザでは写真を保存できませんでした。",
+    "Share": "共有", "Save": "保存", "Back": "もどる",
     "This browser did not go full screen. Open the game in Chrome or Samsung Internet for that.": "このブラウザは全画面になりませんでした。Chrome か Samsung Internet で開いてください。",
     "The picture stopped while the game was loading. Close other tabs and reload the page. If it happens again, open this link in Safari.": "読みこみの途中で画面が止まりました。ほかのタブを閉じて、ページを読みこみ直してください。また止まるときは、このリンクを Safari で開いてください。",
     "The picture stopped while the game was loading. Close other tabs and reload the page. If it happens again, open this link in Chrome or Edge.": "読みこみの途中で画面が止まりました。ほかのタブを閉じて、ページを読みこみ直してください。また止まるときは、このリンクを Chrome か Edge で開いてください。",
@@ -183,6 +204,9 @@ const WORDS = {
     "Rotate to landscape": "スマホを横にしてね",
   },
   it: {
+    "Tap once more for full screen.": "Tocca ancora una volta per lo schermo intero.",
+    "This browser did not hand over the photo.": "Questo browser non ha consegnato la foto.",
+    "Share": "Condividi", "Save": "Salva", "Back": "Indietro",
     "This browser did not go full screen. Open the game in Chrome or Samsung Internet for that.": "Questo browser non è passato a schermo intero. Per averlo, apri il gioco in Chrome o Samsung Internet.",
     "The picture stopped while the game was loading. Close other tabs and reload the page. If it happens again, open this link in Safari.": "L'immagine si è fermata durante il caricamento. Chiudi le altre schede e ricarica la pagina. Se succede ancora, apri questo link in Safari.",
     "The picture stopped while the game was loading. Close other tabs and reload the page. If it happens again, open this link in Chrome or Edge.": "L'immagine si è fermata durante il caricamento. Chiudi le altre schede e ricarica la pagina. Se succede ancora, apri questo link in Chrome o Edge.",
@@ -240,28 +264,75 @@ const health = { frames: 0, moved: Date.now() };
 const kept = (k, v) => { try { if (v !== undefined) sessionStorage.setItem(k, v); return sessionStorage.getItem(k); } catch { return null; } };
 let solo = new URLSearchParams(location.search).has("solo") || kept("moo_solo") === "1" || (APPLE && /DuckDuckGo|Ddg\/|OPT\/|OPiOS|OPR\//.test(navigator.userAgent));
 const state = () => `${solo ? "solo, " : ""}${health.frames} frames${health.inside ? " + half" : ""}, graphics ${health.done ?? 0}/${health.sent ?? 0}, pushed ${health.forced ?? 0}${health.lost ? ", lost: " + health.lost : ""}${health.error ? ", " + health.error : ""}. ` + (navigator.userAgent.match(/(?:iPhone )?OS \d+_\d+|Android \d+|(?:Ddg|DuckDuckGo|OPR|OPT|CriOS|FxiOS|EdgiOS|EdgA|SamsungBrowser|Chrome|Version)\/[\d.]+/g) ?? []).join(" ");
-window.Worker = class extends window.Worker { constructor(u, o) { super(String(u).endsWith("/main_worker.js") ? new URL("moo_worker.js", String(u)) : u, o); } };
+let engine = null, sized = null; // the game's worker, and the last size the page told it
+window.Worker = class extends window.Worker {
+  constructor(u, o) { const main = String(u).endsWith("/main_worker.js"); super(main ? new URL("moo_worker.js", String(u)) : u, o); if (main) { engine = this; this.addEventListener("message", (e) => { if (e.data?.type === "moo_photo") showPhoto(e.data); }); } }
+  postMessage(m, ...rest) { if (m?.type === "resize") sized = m; super.postMessage(m, ...rest); }
+};
+// photo mode: the game asks for a full-size frame, then for the frame itself, and the picture comes back from its worker
+const PHOTO_LONG = 3840; // px, the long side on a computer; a phone draws at its own screen's size
+const shootStep = (step) => {
+  if (!engine) return;
+  const c = document.getElementById("canvas"), now = sized ?? { type: "resize", width: c.clientWidth, height: c.clientHeight, dpr: devicePixelRatio || 1 };
+  if (step === 2) engine.postMessage({ type: "moo_shoot" });
+  else if (!touch) { const real = devicePixelRatio || 1, was = sized; engine.postMessage({ ...now, dpr: step === 1 ? Math.max(real, PHOTO_LONG / Math.max(now.width, now.height, 1)) : real }); sized = was; }
+};
+let photo = null;
+const showPhoto = ({ blob, error }) => {
+  if (!blob) { console.log("[page] no photo:", error); hint.textContent = tr("This browser did not hand over the photo.") + " (" + String(error).slice(0, 90) + ")"; hint.style.display = "block"; setTimeout(() => { hint.style.display = "none"; }, 7000); return; }
+  const box = document.getElementById("photo"), img = box.querySelector("img"), name = "moo-moo-run-" + new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 19).replace(/[T:]/g, "-") + ".png";
+  if (photo) URL.revokeObjectURL(photo.url);
+  photo = { url: URL.createObjectURL(blob), file: new File([blob], name, { type: "image/png" }), name };
+  img.src = photo.url;
+  let can = false; try { can = !!navigator.canShare?.({ files: [photo.file] }); } catch {}
+  document.getElementById("photo-share").hidden = !can;
+  box.style.display = "flex";
+};
+document.getElementById("photo-share").onclick = () => { navigator.share({ files: [photo.file] }).catch((e) => { if (e.name !== "AbortError") document.getElementById("photo-share").hidden = true; }); };
+document.getElementById("photo-save").onclick = () => { const a = document.createElement("a"); a.href = photo.url; a.download = photo.name; document.body.append(a); a.click(); a.remove(); };
+document.getElementById("photo-back").onclick = () => { document.getElementById("photo").style.display = "none"; document.getElementById("canvas").focus?.(); };
+for (const id of ["photo-share", "photo-save", "photo-back"]) { const e = document.getElementById(id); e.textContent = tr(e.textContent); }
 // phones and tablets: the first tap goes full screen, and the game's own menu has the button after that; an iPhone has no such call, only the home screen icon. Held upright, the engine's rotate prompt covers the menu, so any tap there counts
 const touch = matchMedia("(pointer: coarse)").matches, hint = document.getElementById("hint");
-const installed = navigator.standalone === true || matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches;
+const installed = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches || (matchMedia("(display-mode: fullscreen)").matches && innerWidth * innerHeight > screen.width * screen.height * 0.9); // "fullscreen" alone can be left over from before a refresh
 const canFull = !!document.fullscreenEnabled && !!document.documentElement.requestFullscreen;
 // one way into full screen, for the first tap and for the game's button: DuckDuckGo on Android leaves again when it is asked twice, and a first tap on that button is both
-let asking = 0, byTap = 0, quiet = 0;
+let asking = 0, byTap = 0, quiet = 0, armed = false, tries = 0, left = 0;
+let leftover = false; // the page before this refresh was full screen: only then may a "yes" that changes nothing be a leftover
+try { leftover = sessionStorage.moo_full === "1"; delete sessionStorage.moo_full; } catch {}
 const plainFull = Element.prototype.requestFullscreen, plainExit = document.exitFullscreen;
 const noFull = (why) => { if (APPLE || document.fullscreenElement || Date.now() < quiet) return; console.log("[page] no full screen:", why); hint.textContent = tr("This browser did not go full screen. Open the game in Chrome or Samsung Internet for that.") + " (" + why + ")"; hint.style.display = "block"; clearTimeout(noFull.t); noFull.t = setTimeout(() => { hint.style.display = "none"; }, 9000); };
+// after a refresh DuckDuckGo on Android still holds the old page's full screen: it turns the first request down, or says yes and does nothing, and lets go of the old one as it does. So the next tap asks again
+const again = (why) => {
+  asking = 0;
+  if (document.fullscreenElement) try { Promise.resolve(plainExit.call(document)).catch(() => {}); } catch {}
+  if (++tries > 2) { quiet = 0; setTimeout(() => noFull(why), 400); return; }
+  armed = true;
+  console.log("[page] full screen, once more:", why);
+  hint.textContent = tr("Tap once more for full screen."); hint.style.display = "block"; clearTimeout(noFull.t); noFull.t = setTimeout(() => { hint.style.display = "none"; }, 6000);
+};
 const goFull = () => {
   if (document.fullscreenElement || Date.now() - asking < 2500) return Promise.resolve();
-  asking = Date.now();
+  asking = Date.now(); armed = false;
+  const was = innerWidth * innerHeight, mine = asking;
   const root = document.documentElement, late = setTimeout(() => { asking = 0; noFull("no answer"); }, 2500);
   if (!plainFull) { clearTimeout(late); asking = 0; noFull("not offered"); return Promise.resolve(); }
-  return Promise.resolve(plainFull.call(root, { navigationUI: "hide" })).then(() => { clearTimeout(late); hint.style.display = "none"; }, (e) => { clearTimeout(late); asking = 0; noFull(String(e?.message || e).slice(0, 90)); });
+  return Promise.resolve(plainFull.call(root, { navigationUI: "hide" })).then(() => {
+    clearTimeout(late); hint.style.display = "none";
+    setTimeout(() => { // did it really happen?
+      if (left > mine || APPLE) return;
+      const now = innerWidth * innerHeight;
+      if (document.fullscreenElement && (!leftover || now > was * 1.03 || now > screen.width * screen.height * 0.9)) { tries = 0; leftover = false; } else again(document.fullscreenElement ? "no change" : "turned down");
+    }, 1300);
+  }, (e) => { clearTimeout(late); asking = 0; noFull(String(e?.message || e).slice(0, 90)); });
 };
 document.getElementById("canvas").requestFullscreen = () => { quiet = 0; return goFull(); }; // the game's button: a refusal is told
-if (plainExit) document.exitFullscreen = () => Date.now() - byTap < 1500 ? Promise.resolve() : plainExit.call(document); // the tap that brought us in was on the button, which by then says "exit"
+addEventListener("beforeunload", () => { if (document.fullscreenElement) try { sessionStorage.moo_full = "1"; plainExit.call(document).catch(() => {}); } catch {} }); // a refresh: leave properly, so the browser lets go
+if (plainExit) document.exitFullscreen = () => { if (Date.now() - byTap < 1500) return Promise.resolve(); left = Date.now(); return plainExit.call(document); }; // the tap that brought us in was on the button, which by then says "exit"
 if (touch && canFull && !installed) {
   let asked = false;
   const enter = () => { asked = true; byTap = Date.now(); quiet = byTap + 2700; goFull(); }; // nobody asked in words: a refusal says nothing
-  addEventListener("pointerup", (e) => { if ((!asked || innerHeight > innerWidth) && e.pointerType === "touch" && !document.fullscreenElement) enter(); }, true);
+  addEventListener("pointerup", (e) => { if ((!asked || armed || innerHeight > innerWidth) && e.pointerType === "touch" && !document.fullscreenElement) enter(); }, true);
 }
 const iphone = /iPhone|iPod/.test(navigator.userAgent) && !canFull && !installed;
 if (iphone) hint.style.display = "block";
@@ -369,7 +440,7 @@ async function picture(told) {
 // what a first visit downloads before play starts, in MB: scripts/publish/site.py measures it in a browser at every publish
 const FIRST_MB = 11;
 // a newer version on the site: the page asks for version.json now and then and offers a refresh. scripts/publish/site.py in the game's repository writes that file and this line; sw.js sees to it that a reload brings the new files
-const VERSION = "11dfe4fa12";
+const VERSION = "400e059850";
 function watch() {
   if (!VERSION) return;
   const card = document.getElementById("new"), words = card.querySelector("span"), [yes, no] = card.querySelectorAll("button");
@@ -412,7 +483,9 @@ async function start() {
     game.onexit = () => { if (health.lost) { clearInterval(tick); fail(playing ? "The game stopped. Reload the page to start again." : STUCK, state()); return; } over = true; say("Thanks for playing.", "Reload the page to start again."); };
     game.oncrash = (m) => { clearInterval(tick); fail("The game stopped. Reload the page to start again.", `${playing ? "play" : "load"} ${Math.round((Date.now() - t0) / 1000)} s${Date.now() - shown < 60000 ? ", back " + Math.round((Date.now() - shown) / 1000) + " s" : ""}. ` + String(m).slice(0, 300)); }; // when it stopped says as much as where
     const told = { at: 0 };
-    hostMessages(game).on.moo_scene_shown(() => { told.at = Date.now(); });
+    const from = hostMessages(game).on;
+    from.moo_scene_shown(() => { told.at = Date.now(); });
+    from.moo_photo_shot((m) => shootStep(m.step));
     await game.ready;
     if (!(await picture(told))) {
       if (!solo && kept("moo_solo", "1") === "1") { location.reload(); return; } // the load froze: once more, with one thread
