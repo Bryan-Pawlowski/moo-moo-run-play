@@ -263,11 +263,24 @@ const health = { frames: 0, moved: Date.now() };
 // the same game built with one thread (the solo folder): for a browser that shares no memory between threads (DuckDuckGo on Android), for the iPhone browsers that froze with two, and after any load that froze. ?solo asks for it
 const kept = (k, v) => { try { if (v !== undefined) sessionStorage.setItem(k, v); return sessionStorage.getItem(k); } catch { return null; } };
 let solo = new URLSearchParams(location.search).has("solo") || kept("moo_solo") === "1" || (APPLE && /DuckDuckGo|Ddg\/|OPT\/|OPiOS|OPR\//.test(navigator.userAgent));
-const state = () => `${solo ? "solo, " : ""}${health.frames} frames${health.inside ? " + half" : ""}, graphics ${health.done ?? 0}/${health.sent ?? 0}, pushed ${health.forced ?? 0}${health.lost ? ", lost: " + health.lost : ""}${health.error ? ", " + health.error : ""}. ` + (navigator.userAgent.match(/(?:iPhone )?OS \d+_\d+|Android \d+|(?:Ddg|DuckDuckGo|OPR|OPT|CriOS|FxiOS|EdgiOS|EdgA|SamsungBrowser|Chrome|Version)\/[\d.]+/g) ?? []).join(" ");
+const state = () => `${solo ? "solo, " : ""}${health.frames} frames${health.inside ? " + half" : ""}, graphics ${health.done ?? 0}/${health.sent ?? 0}, pushed ${health.forced ?? 0}${health.lost ? ", lost: " + health.lost : ""}${health.error ? ", " + health.error : ""}${health.sound ? ", no sound: " + health.sound : ""}${health.late ? ", sound late " + health.late : ""}. ` + (navigator.userAgent.match(/(?:iPhone )?OS \d+_\d+|Android \d+|(?:Ddg|DuckDuckGo|OPR|OPT|CriOS|FxiOS|EdgiOS|EdgA|SamsungBrowser|Chrome|Version)\/[\d.]+/g) ?? []).join(" ");
 let engine = null, sized = null; // the game's worker, and the last size the page told it
 window.Worker = class extends window.Worker {
   constructor(u, o) { const main = String(u).endsWith("/main_worker.js"); super(main ? new URL("moo_worker.js", String(u)) : u, o); if (main) { engine = this; this.addEventListener("message", (e) => { if (e.data?.type === "moo_photo") showPhoto(e.data); }); } }
   postMessage(m, ...rest) { if (m?.type === "resize") sized = m; super.postMessage(m, ...rest); }
+};
+// the one-threaded build shares no memory with the sound thread: the game says where its mix is, its worker posts it, and moo_sound.js plays it
+const startSound = async (d) => {
+  try {
+    const s = new AudioContext({ latencyHint: "interactive", sampleRate: d.rate }), c = new MessageChannel(); // the class below also wakes it at a touch
+    document.addEventListener("visibilitychange", () => { if (document.hidden) s.suspend().catch(() => {}); });
+    await s.audioWorklet.addModule(new URL("./moo_sound.js", location.href));
+    const n = new AudioWorkletNode(s, "moo-sound", { numberOfInputs: 0, outputChannelCount: [2] });
+    n.port.postMessage({ port: c.port2 }, [c.port2]); n.connect(s.destination);
+    engine.postMessage({ type: "moo_sound", ring: d.ring, state: d.state, capacity: d.capacity, port: c.port1 }, [c.port1]);
+    if (navigator.userActivation?.hasBeenActive) s.resume().catch(() => {});
+    console.log("[page] sound for one thread, " + d.rate + " Hz");
+  } catch (e) { health.sound = String(e?.message || e).slice(0, 90); console.error("[page] no sound:", health.sound); }
 };
 // photo mode: the game asks for a full-size frame, then for the frame itself, and the picture comes back from its worker
 const PHOTO_LONG = 3840; // px, the long side on a computer; a phone draws at its own screen's size
@@ -440,7 +453,7 @@ async function picture(told) {
 // what a first visit downloads before play starts, in MB: scripts/publish/site.py measures it in a browser at every publish
 const FIRST_MB = 11;
 // a newer version on the site: the page asks for version.json now and then and offers a refresh. scripts/publish/site.py in the game's repository writes that file and this line; sw.js sees to it that a reload brings the new files
-const VERSION = "400e059850";
+const VERSION = "bc7011526d";
 function watch() {
   if (!VERSION) return;
   const card = document.getElementById("new"), words = card.querySelector("span"), [yes, no] = card.querySelectorAll("button");
@@ -479,13 +492,14 @@ async function start() {
   try {
     const [{ createGame }, { hostMessages }] = await Promise.all(solo ? [import("./solo/main.js"), import("./solo/host_messages.gen.js")] : [import("./main.js"), import("./host_messages.gen.js")]);
     const p = new URLSearchParams(location.search);
-    const game = createGame({ ...(solo ? { baseUrl: new URL("./", location.href).href, wasmUrl: new URL("./solo/game.wasm", location.href).href } : {}), canvas: document.getElementById("canvas"), commands: p.get("commands") ?? "", args: ["--lang", LANGS, "--phone", APPLE ? "apple" : "other"], onEngineMessage: (m) => { if (m?.type === "moo_health") { if (m.frames !== health.frames) health.moved = Date.now(); Object.assign(health, m); } } });
+    const game = createGame({ ...(solo ? { baseUrl: new URL("./", location.href).href, wasmUrl: new URL("./solo/game.wasm", location.href).href } : {}), canvas: document.getElementById("canvas"), commands: p.get("commands") ?? "", args: ["--lang", LANGS, "--phone", APPLE ? "apple" : "other", ...(solo ? ["--sound", "page"] : [])], onEngineMessage: (m) => { if (m?.type === "moo_health") { if (m.frames !== health.frames) health.moved = Date.now(); Object.assign(health, m); } } });
     game.onexit = () => { if (health.lost) { clearInterval(tick); fail(playing ? "The game stopped. Reload the page to start again." : STUCK, state()); return; } over = true; say("Thanks for playing.", "Reload the page to start again."); };
     game.oncrash = (m) => { clearInterval(tick); fail("The game stopped. Reload the page to start again.", `${playing ? "play" : "load"} ${Math.round((Date.now() - t0) / 1000)} s${Date.now() - shown < 60000 ? ", back " + Math.round((Date.now() - shown) / 1000) + " s" : ""}. ` + String(m).slice(0, 300)); }; // when it stopped says as much as where
     const told = { at: 0 };
     const from = hostMessages(game).on;
     from.moo_scene_shown(() => { told.at = Date.now(); });
     from.moo_photo_shot((m) => shootStep(m.step));
+    from.moo_sound_ring?.(startSound);
     await game.ready;
     if (!(await picture(told))) {
       if (!solo && kept("moo_solo", "1") === "1") { location.reload(); return; } // the load froze: once more, with one thread

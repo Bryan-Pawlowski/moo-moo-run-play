@@ -21,7 +21,7 @@ const take = () => {
 const raf = self.requestAnimationFrame?.bind(self);
 if (raf) self.requestAnimationFrame = (f) => {
   let ran = false;
-  const go = async (t) => { if (ran) return; ran = true; h.inside = true; drawn = false; try { await f(t); if (shoot && canvas) take(); } finally { h.inside = false; h.frames++; } };
+  const go = async (t) => { if (ran) return; ran = true; h.inside = true; drawn = false; try { await f(t); if (shoot && canvas) take(); } finally { h.inside = false; h.frames++; pour(); } };
   if (performance.now() - born < 180000) setTimeout(() => { if (!ran) { h.forced++; go(performance.now()); } }, 1000); // while it loads: a frame the browser never calls is called all the same
   return raf(go);
 };
@@ -45,4 +45,25 @@ if (self.GPUAdapter) {
     return v;
   };
 }
+// the one-threaded build shares no memory with the sound thread: the game leaves its mix in a ring of its own (mm_page_audio.c), and after every frame what is new goes to moo_sound.js
+let mem = null, ring = null;
+{ const M = WebAssembly.Memory; WebAssembly.Memory = class extends M { constructor(d) { super(d); if (!d.shared) mem = this; } }; }
+self.addEventListener("message", (e) => {
+  if (e.data?.type !== "moo_sound" || !mem) return;
+  const d = e.data, st = () => new Uint32Array(mem.buffer, d.state, 3); // the memory may have grown: a fresh view each time
+  ring = { ...d, st, sent: st()[1], base: st()[2], late: 0, calm: performance.now() };
+  d.port.onmessage = (m) => {
+    const s = st(), t = performance.now(); s[1] = m.data.played;
+    if (m.data.late > ring.late) { ring.late = h.late = m.data.late; ring.calm = t; s[2] = Math.min(s[2] + (ring.base >> 2), ring.base * 2); } // it ran dry: keep more in hand
+    else if (t - ring.calm > 20000 && s[2] > ring.base) { ring.calm = t; s[2] = Math.max(ring.base, s[2] - (ring.base >> 3)); }
+  };
+  pour();
+});
+const pour = () => {
+  if (!ring) return;
+  const w = ring.st()[0], n = (w - ring.sent) >>> 0; if (!n) return;
+  const f = new Float32Array(mem.buffer, ring.ring, ring.capacity * 2), pcm = new Float32Array(n * 2), a = (ring.sent % ring.capacity) * 2, one = Math.min(n * 2, f.length - a);
+  pcm.set(f.subarray(a, a + one)); if (one < n * 2) pcm.set(f.subarray(0, n * 2 - one), one);
+  ring.sent = w; ring.port.postMessage(pcm, [pcm.buffer]);
+};
 setInterval(tell, 1000);
