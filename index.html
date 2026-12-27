@@ -507,7 +507,7 @@ async function picture(told) {
 // what a first visit downloads before play starts, in MB: scripts/publish/site.py measures it in a browser at every publish
 const FIRST_MB = 11;
 // a newer version on the site: the page asks for version.json now and then and offers a refresh. scripts/publish/site.py in the game's repository writes that file and this line; sw.js sees to it that a reload brings the new files
-const VERSION = "bc53276f88";
+const VERSION = "21787d0b0c";
 function watch() {
   if (!VERSION) return;
   const card = document.getElementById("new"), words = card.querySelector("span"), [yes, no] = card.querySelectorAll("button");
@@ -583,7 +583,7 @@ async function start() {
     const p = new URLSearchParams(location.search);
     const game = createGame({ ...(solo ? { baseUrl: new URL("./", location.href).href, wasmUrl: new URL("./solo/game.wasm", location.href).href } : {}), canvas: document.getElementById("canvas"), commands: p.get("commands") ?? "", args: ["--lang", LANGS, "--phone", APPLE ? "apple" : "other", ...(solo ? ["--sound", "page"] : [])], onEngineMessage: (m) => { if (m?.type === "moo_health") { if (m.frames !== health.frames) health.moved = Date.now(); Object.assign(health, m); if (!settled && m.frames > 0) { settled = true; tellSize(true); } } } });
     game.onexit = () => { if (health.lost) { clearInterval(tick); fail(playing ? "The game stopped. Reload the page to start again." : STUCK, state()); return; } over = true; say("Thanks for playing.", "Reload the page to start again."); };
-    game.oncrash = (m) => { clearInterval(tick); fail("The game stopped. Reload the page to start again.", `${playing ? "play" : "load"} ${Math.round((Date.now() - t0) / 1000)} s${Date.now() - shown < 60000 ? ", back " + Math.round((Date.now() - shown) / 1000) + " s" : ""}. ` + String(m).slice(0, 300)); }; // when it stopped says as much as where
+    game.oncrash = (m) => { clearInterval(tick); setTimeout(() => fail("The game stopped. Reload the page to start again.", `${playing ? "play" : "load"} ${Math.round((Date.now() - t0) / 1000)} s${Date.now() - shown < 60000 ? ", back " + Math.round((Date.now() - shown) / 1000) + " s" : ""}. ` + (health.why ? health.why + " " : "") + String(m).replace(/https?:\/\/[^\s)]*?((solo\/)?game\.wasm)/g, "$1").replace(/:?wasm-function\[(\d+)\]/g, " $1").slice(0, 420)), 80); }; // when it stopped says as much as where
     const told = { at: 0 };
     const from = hostMessages(game).on;
     from.moo_scene_shown(() => { told.at = Date.now(); });

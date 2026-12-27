@@ -2,6 +2,8 @@
 // Seen on a phone: the engine lets three frames wait for "the graphics have finished"; when that answer never came, the page went black without a word
 const h = { type: "moo_health", frames: 0, inside: false, sent: 0, done: 0, forced: 0, error: "", lost: "" };
 const born = performance.now(), tell = () => self.postMessage({ ...h });
+// the game says why just before it stops: the page shows it, for a photo of the message has to name the cause
+for (const k of ["error", "log"]) { const was = console[k].bind(console); console[k] = (...a) => { was(...a); const t = String(a[0]); if (!h.why && t.includes("assert triggered: ")) { h.why = t.slice(t.indexOf("assert triggered: ") + 18).replace(/[^ ']*[\\/]/g, "").slice(0, 220); tell(); } }; }
 // photo mode: the picture is copied right after the graphics card was told to draw it: a moment later the browser has put it on screen and taken it away
 let shoot = false, canvas = null, drawn = false, copy = null;
 self.addEventListener("message", (e) => { if (e.data?.type === "moo_shoot") shoot = true; });
