@@ -50,6 +50,12 @@ body { background: #000; overflow: hidden; }
 #new { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 16px); display: none; align-items: center; gap: 12px; width: max-content; max-width: 94vw; padding: 10px 14px 10px 20px; border: 2.5px solid #2f2b36; border-radius: 18px 14px 20px 13px; background: #f8f2e2 url(splash/paper.webp) center / cover; color: #2f2b36; font: 700 18px/1.25 Moo, "Hiragino Maru Gothic ProN", "Yu Gothic UI", system-ui, sans-serif; transform: translate(-50%, 0); z-index: 5; animation: up 0.45s cubic-bezier(0.2, 1.4, 0.5, 1); }
 #new button { flex: none; min-height: 44px; padding: 6px 18px; border: 2.5px solid #2f2b36; border-radius: 13px 16px 12px 17px; background: #f8f2e2; color: inherit; font: inherit; cursor: pointer; touch-action: manipulation; }
 #new button:first-of-type { background: #f2b43c; }
+/* what a Windows handheld needs to know, under the loading bar */
+#hand { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 14px); display: none; align-items: center; gap: 18px; width: 800px; max-width: calc(100vw - 28px); padding: 13px 16px 13px 22px; border: 2.5px solid #2f2b36; border-radius: 18px 14px 20px 13px; background: #f8f2e2 url(splash/paper.webp) center / cover; color: #2f2b36; font: 17px/1.3 Moo, "Hiragino Maru Gothic ProN", "Yu Gothic UI", system-ui, sans-serif; transform: translate(-50%, 0); z-index: 6; animation: up 0.45s cubic-bezier(0.2, 1.4, 0.5, 1); }
+#hand.aside { left: auto; right: 14px; transform: none; animation: none; }
+#hand h2 { font: inherit; font-size: 1.3em; color: #c2551f; }
+#hand p + p { margin-top: 5px; }
+#hand button { flex: none; min-width: 104px; min-height: 48px; padding: 6px 18px; border: 2.5px solid #2f2b36; border-radius: 13px 16px 12px 17px; background: #f2b43c; color: inherit; font: inherit; font-size: 1.1em; cursor: pointer; touch-action: manipulation; }
 @media (max-height: 500px) { #new { font-size: 16px; padding: 7px 9px 7px 16px; gap: 9px; } }
 @keyframes up { from { transform: translate(-50%, 140%); } }
 </style>
@@ -60,6 +66,7 @@ body { background: #000; overflow: hidden; }
 <div id="photo"><img alt=""><div><button id="photo-share">Share</button><button id="photo-save">Save</button><button id="photo-back">Back</button></div></div>
 <div id="hint">For full screen: tap Share, then Add to Home Screen</div>
 <div id="new" role="status"><span></span><button type="button" tabindex="-1"></button><button type="button" tabindex="-1"></button></div>
+<div id="hand" role="dialog"><div><h2></h2><p></p><p></p></div><button type="button" tabindex="-1"></button></div>
 <script type="module">
 // the page's own words, by language; the game has its own table (mm_text_<code>.h). A new language is one more entry here
 const WORDS = {
@@ -90,6 +97,10 @@ const WORDS = {
     "This device did not have enough free memory for the game. Close other tabs and reload.": "Este dispositivo no tenía suficiente memoria libre para el juego. Cierra otras pestañas y recarga la página.",
     "The game could not start. Reload the page to try again.": "El juego no ha podido arrancar. Recarga la página para volver a intentarlo.",
     "Rotate to landscape": "Gira el móvil",
+    "Playing on a handheld?": "¿Juegas en una consola portátil?",
+    "For the sticks and buttons, set Control Mode to Gamepad.": "Para usar los sticks y los botones, pon el modo de control (Control Mode) en Gamepad.",
+    "ROG Ally: to have it switch by itself, open Armoury Crate SE, then Manage Library and Add Game/App. Add this browser{app} and leave Control Mode on Auto.": "ROG Ally: para que cambie solo, abre Armoury Crate SE, luego Manage Library y Add Game/App. Añade este navegador{app} y deja Control Mode en Auto.",
+    "Got it": "Entendido",
   },
   fr: {
     "Tap once more for full screen.": "Touchez encore une fois pour le plein écran.",
@@ -118,6 +129,10 @@ const WORDS = {
     "This device did not have enough free memory for the game. Close other tabs and reload.": "Cet appareil n'avait pas assez de mémoire libre pour le jeu. Ferme d'autres onglets et recharge la page.",
     "The game could not start. Reload the page to try again.": "Le jeu n'a pas pu démarrer. Recharge la page pour réessayer.",
     "Rotate to landscape": "Tourne ton téléphone",
+    "Playing on a handheld?": "Tu joues sur une console portable ?",
+    "For the sticks and buttons, set Control Mode to Gamepad.": "Pour les sticks et les boutons, mets le mode de contrôle (Control Mode) sur Gamepad.",
+    "ROG Ally: to have it switch by itself, open Armoury Crate SE, then Manage Library and Add Game/App. Add this browser{app} and leave Control Mode on Auto.": "ROG Ally : pour que ça change tout seul, ouvre Armoury Crate SE, puis Manage Library et Add Game/App. Ajoute ce navigateur{app} et laisse Control Mode sur Auto.",
+    "Got it": "Compris",
   },
   de: {
     "Tap once more for full screen.": "Für Vollbild noch einmal tippen.",
@@ -146,6 +161,10 @@ const WORDS = {
     "This device did not have enough free memory for the game. Close other tabs and reload.": "Dieses Gerät hatte nicht genug freien Speicher für das Spiel. Schließe andere Tabs und lade die Seite neu.",
     "The game could not start. Reload the page to try again.": "Das Spiel konnte nicht starten. Lade die Seite neu, um es noch einmal zu versuchen.",
     "Rotate to landscape": "Dreh dein Handy quer",
+    "Playing on a handheld?": "Spielst du auf einem Handheld?",
+    "For the sticks and buttons, set Control Mode to Gamepad.": "Für Sticks und Tasten stelle den Steuerungsmodus (Control Mode) auf Gamepad.",
+    "ROG Ally: to have it switch by itself, open Armoury Crate SE, then Manage Library and Add Game/App. Add this browser{app} and leave Control Mode on Auto.": "ROG Ally: Damit es von selbst umschaltet, öffne Armoury Crate SE, dann Manage Library und Add Game/App. Füge diesen Browser{app} hinzu und lass Control Mode auf Auto.",
+    "Got it": "Alles klar",
   },
   pt: {
     "Tap once more for full screen.": "Toque mais uma vez para tela cheia.",
@@ -174,6 +193,10 @@ const WORDS = {
     "This device did not have enough free memory for the game. Close other tabs and reload.": "Este aparelho não tinha memória livre suficiente para o jogo. Feche outras abas e recarregue a página.",
     "The game could not start. Reload the page to try again.": "O jogo não conseguiu começar. Recarregue a página para tentar de novo.",
     "Rotate to landscape": "Vire o celular de lado",
+    "Playing on a handheld?": "Jogando em um portátil?",
+    "For the sticks and buttons, set Control Mode to Gamepad.": "Para usar os analógicos e os botões, mude o modo de controle (Control Mode) para Gamepad.",
+    "ROG Ally: to have it switch by itself, open Armoury Crate SE, then Manage Library and Add Game/App. Add this browser{app} and leave Control Mode on Auto.": "ROG Ally: para mudar sozinho, abra o Armoury Crate SE, depois Manage Library e Add Game/App. Adicione este navegador{app} e deixe o Control Mode em Auto.",
+    "Got it": "Entendi",
   },
   ja: {
     "Tap once more for full screen.": "もう一度タップすると全画面になります。",
@@ -202,6 +225,10 @@ const WORDS = {
     "This device did not have enough free memory for the game. Close other tabs and reload.": "ゲームに必要な空きメモリが足りませんでした。ほかのタブを閉じて、ページを読みこみ直してください。",
     "The game could not start. Reload the page to try again.": "ゲームを始められませんでした。ページを読みこみ直してください。",
     "Rotate to landscape": "スマホを横にしてね",
+    "Playing on a handheld?": "けいたいゲームきであそんでる？",
+    "For the sticks and buttons, set Control Mode to Gamepad.": "スティックとボタンをつかうには、そうさモード（Control Mode）を Gamepad にしてね。",
+    "ROG Ally: to have it switch by itself, open Armoury Crate SE, then Manage Library and Add Game/App. Add this browser{app} and leave Control Mode on Auto.": "ROG Ally：じどうできりかえるには、Armoury Crate SE の Manage Library から Add Game/App をひらいて、このブラウザ{app}をついか。Control Mode は Auto のままにしてね。",
+    "Got it": "わかった",
   },
   it: {
     "Tap once more for full screen.": "Tocca ancora una volta per lo schermo intero.",
@@ -230,6 +257,10 @@ const WORDS = {
     "This device did not have enough free memory for the game. Close other tabs and reload.": "Questo dispositivo non aveva abbastanza memoria libera per il gioco. Chiudi le altre schede e ricarica.",
     "The game could not start. Reload the page to try again.": "Il gioco non è riuscito a partire. Ricarica la pagina per riprovare.",
     "Rotate to landscape": "Gira il telefono",
+    "Playing on a handheld?": "Giochi su una console portatile?",
+    "For the sticks and buttons, set Control Mode to Gamepad.": "Per usare le levette e i pulsanti, imposta la modalità di controllo (Control Mode) su Gamepad.",
+    "ROG Ally: to have it switch by itself, open Armoury Crate SE, then Manage Library and Add Game/App. Add this browser{app} and leave Control Mode on Auto.": "ROG Ally: perché cambi da sola, apri Armoury Crate SE, poi Manage Library e Add Game/App. Aggiungi questo browser{app} e lascia Control Mode su Auto.",
+    "Got it": "Ho capito",
   },
 };
 // the device's languages in its own order; ?lang=es wins. The first one we have is used, US English when there is none
@@ -476,7 +507,7 @@ async function picture(told) {
 // what a first visit downloads before play starts, in MB: scripts/publish/site.py measures it in a browser at every publish
 const FIRST_MB = 11;
 // a newer version on the site: the page asks for version.json now and then and offers a refresh. scripts/publish/site.py in the game's repository writes that file and this line; sw.js sees to it that a reload brings the new files
-const VERSION = "b8e7518437";
+const VERSION = "67f7d3cde6";
 function watch() {
   if (!VERSION) return;
   const card = document.getElementById("new"), words = card.querySelector("span"), [yes, no] = card.querySelectorAll("button");
@@ -500,10 +531,45 @@ function watch() {
   setInterval(() => { if (Date.now() - asked >= 300000) check(); }, 30000);
   document.addEventListener("visibilitychange", check);
 }
+// a Windows handheld (ROG Ally and its kind) starts with its pads posing as a mouse and keys, and only its own settings change that: said while the game loads, until it is closed.
+// No page is told "this is a handheld": it is Windows with touch on a small screen and none of the graphics no handheld has, so a small touch laptop may see it once too. ?handheld shows it anywhere
+async function handheld() {
+  const asked = new URLSearchParams(location.search).has("handheld"), sides = [screen.width, screen.height].sort((a, b) => a - b);
+  const pad = () => [...(navigator.getGamepads?.() ?? [])].some((p) => p?.connected);
+  try { if (!asked && localStorage.getItem("moo_handheld")) return; } catch {}
+  if (!asked && (!/Windows NT/.test(navigator.userAgent) || !navigator.maxTouchPoints || sides[0] > 820 || sides[1] > 1400 || pad())) return;
+  const laptop = asked ? false : navigator.gpu.requestAdapter().then((a) => a?.info?.vendor === "nvidia" || /^gen-/.test(a?.info?.architecture ?? ""), () => false);
+  if (await Promise.race([laptop, new Promise((k) => setTimeout(k, 1000))])) return; // busy loading, the answer can take seconds: then it is taken back below
+  const card = document.getElementById("hand"), [how, auto] = card.querySelectorAll("p"), ok = card.querySelector("button"), ua = navigator.userAgent;
+  const app = /DuckDuckGo|Ddg\//.test(ua) ? "" : /Edg\//.test(ua) ? "msedge.exe" : /OPR\//.test(ua) ? "opera.exe" : /Firefox\//.test(ua) ? "firefox.exe" : /Chrome\//.test(ua) ? "chrome.exe" : "";
+  card.querySelector("h2").textContent = tr("Playing on a handheld?"); how.textContent = tr("For the sticks and buttons, set Control Mode to Gamepad.");
+  auto.textContent = tr("ROG Ally: to have it switch by itself, open Armoury Crate SE, then Manage Library and Add Game/App. Add this browser{app} and leave Control Mode on Auto.").replace("{app}", app && ` (${app})`);
+  ok.textContent = tr("Got it");
+  card.style.display = "flex";
+  const room = () => { note.style.paddingBottom = card.style.display === "flex" ? card.offsetHeight + 14 + "px" : ""; }; // Moo and the bar move up for it
+  room(); addEventListener("resize", room); document.fonts?.ready.then(room);
+  const look = new MutationObserver(() => { card.classList.toggle("aside", note.classList.contains("gone")); if (over) shut(); }); // the title's menu is on the left
+  let held = "";
+  const shut = (read) => {
+    if (card.style.display !== "flex") return;
+    card.style.display = "none"; room(); look.disconnect(); removeEventListener("resize", room); removeEventListener("gamepadconnected", works);
+    if (read) try { localStorage.setItem("moo_handheld", "1"); } catch {}
+  };
+  const works = () => shut();
+  Promise.resolve(laptop).then((is) => { if (is) shut(); });
+  look.observe(note, { attributes: true, attributeFilter: ["class"] });
+  addEventListener("gamepadconnected", works); // it is in Gamepad mode after all
+  ok.onclick = () => shut(true);
+  ok.addEventListener("mousedown", (e) => e.preventDefault()); // the keys stay with the game
+  // its A is Enter and its B Escape: they close the card, and that press goes no further, or it would start a new game behind it
+  addEventListener("keydown", (e) => { if (e.code !== "Enter" && e.code !== "Escape") return; if (card.style.display === "flex") { held = e.code; shut(true); } if (held === e.code) { e.stopPropagation(); e.preventDefault(); } }, true);
+  addEventListener("keyup", (e) => { if (held === e.code) held = ""; }, true);
+}
 async function start() {
   if (!solo) try { await isolated(); } catch (e) { solo = true; console.log("[page] one thread:", e.message); }
   if (!navigator.gpu && APPLE) { fail("The game needs iOS 26 or newer. Update this device in Settings, then open the link again.", "navigator.gpu is missing. " + state()); return; }
   if (!navigator.gpu) { fail("This browser has no WebGPU, which the game needs. Use an up-to-date Chrome or Edge.", "navigator.gpu is missing"); return; }
+  handheld();
   const t0 = Date.now();
   let playing = false, shown = 0; // shown: when the player last came back to the page
   document.addEventListener("visibilitychange", () => { if (!document.hidden) shown = Date.now(); });
