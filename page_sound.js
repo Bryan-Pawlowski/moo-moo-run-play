@@ -1,5 +1,5 @@
 // the sound thread's end for the one-threaded build: the game's worker posts what it has mixed, and is told how much has been heard
-class MooSound extends AudioWorkletProcessor {
+class PageSound extends AudioWorkletProcessor {
   constructor() {
     super();
     this.size = 32768; this.a = new Float32Array(this.size * 2); this.w = 0; this.p = 0; this.said = 0; this.late = 0; this.dry = true; this.to = null;
@@ -18,4 +18,4 @@ class MooSound extends AudioWorkletProcessor {
     return true;
   }
 }
-registerProcessor("moo-sound", MooSound);
+registerProcessor("page-sound", PageSound);

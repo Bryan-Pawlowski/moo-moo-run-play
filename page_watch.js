@@ -1,24 +1,25 @@
 // the game's main worker, started through this file: it keeps a load going when the browser forgets to answer, and tells the page once a second how far it is.
 // Seen on a phone: the engine lets three frames wait for "the graphics have finished"; when that answer never came, the page went black without a word
-const h = { type: "moo_health", frames: 0, inside: false, sent: 0, done: 0, forced: 0, error: "", lost: "" };
+const h = { type: "page_health", frames: 0, inside: false, sent: 0, done: 0, forced: 0, read: 0, error: "", lost: "" };
+const devices = new WeakMap(); // by their queue
 const born = performance.now(), tell = () => self.postMessage({ ...h });
 // the game says why just before it stops: the page shows it, for a photo of the message has to name the cause
 for (const k of ["error", "log"]) { const was = console[k].bind(console); console[k] = (...a) => { was(...a); const t = String(a[0]); if (!h.why && t.includes("assert triggered: ")) { h.why = t.slice(t.indexOf("assert triggered: ") + 18).replace(/[^ ']*[\\/]/g, "").slice(0, 220); tell(); } }; }
 // photo mode: the picture is copied right after the graphics card was told to draw it: a moment later the browser has put it on screen and taken it away
 let shoot = false, canvas = null, drawn = false, copy = null;
-self.addEventListener("message", (e) => { if (e.data?.type === "moo_shoot") shoot = true; });
+self.addEventListener("message", (e) => { if (e.data?.type === "page_shoot") shoot = true; });
 if (self.OffscreenCanvas) { const o = OffscreenCanvas.prototype.getContext; OffscreenCanvas.prototype.getContext = function (k, ...a) { if (k === "webgpu") canvas = this; return o.call(this, k, ...a); }; }
 if (self.GPUCanvasContext) { const c = GPUCanvasContext.prototype, now = c.getCurrentTexture; c.getCurrentTexture = function () { drawn = true; return now.call(this); }; }
 const copyIt = () => {
   try {
     copy ??= new OffscreenCanvas(canvas.width, canvas.height);
     copy.getContext("2d", { alpha: false }).drawImage(canvas, 0, 0);
-  } catch (e) { shoot = false; copy = null; self.postMessage({ type: "moo_photo", error: String(e?.message || e) }); }
+  } catch (e) { shoot = false; copy = null; self.postMessage({ type: "page_photo", error: String(e?.message || e) }); }
 };
 const take = () => {
   if (!copy) return; // this frame drew nothing on screen: the next one
   const c = copy; shoot = false; copy = null;
-  c.convertToBlob({ type: "image/png" }).then((blob) => self.postMessage({ type: "moo_photo", blob }), (e) => self.postMessage({ type: "moo_photo", error: String(e?.message || e) }));
+  c.convertToBlob({ type: "image/png" }).then((blob) => self.postMessage({ type: "page_photo", blob }), (e) => self.postMessage({ type: "page_photo", error: String(e?.message || e) }));
 };
 const raf = self.requestAnimationFrame?.bind(self);
 if (raf) self.requestAnimationFrame = (f) => {
@@ -29,29 +30,42 @@ if (raf) self.requestAnimationFrame = (f) => {
 };
 if (self.GPUQueue) {
   const q = GPUQueue.prototype, finished = q.onSubmittedWorkDone, submit = q.submit;
+  // some browsers never say it at all (DuckDuckGo on an iPhone, by its reports): three seconds each time was one picture a second and no sound. A small buffer that comes back says the same thing,
+  // and once neither has been heard for a while there is no more waiting for them than a few frames
+  let since = 0, readBack = false; // since: when the oldest question without an answer was asked
+  const other = async (queue) => {
+    const d = devices.get(queue); if (!d) return new Promise(() => {});
+    const b = d.createBuffer({ size: 4, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
+    queue.writeBuffer(b, 0, new Uint32Array(1)); submit.call(queue, []);
+    await b.mapAsync(GPUMapMode.READ); b.destroy(); readBack = true;
+  };
   q.submit = function (...a) { submit.apply(this, a); if (shoot && canvas && drawn) copyIt(); };
   q.onSubmittedWorkDone = function () {
     h.sent++;
+    const t = performance.now(); since ||= t;
+    const deaf = t - since > 2500; // as long as it answers, only its word counts
     return new Promise((yes, no) => {
-      const late = setTimeout(() => { h.forced++; yes(); }, 3000); // no answer in 3 s: carry on without it
-      finished.call(this).then(() => { h.done++; clearTimeout(late); yes(); }, (e) => { clearTimeout(late); no(e); });
+      const quiet = readBack ? 0 : t - since; // building the shaders keeps a card silent for up to half a minute too, and frames must not pile up behind that
+      const late = setTimeout(() => { h.forced++; yes(); }, quiet > 40000 ? 50 : quiet > 8000 ? 500 : 3000);
+      finished.call(this).then(() => { h.done++; since = 0; clearTimeout(late); yes(); }, (e) => { clearTimeout(late); no(e); });
+      if (deaf) other(this).then(() => { h.read++; clearTimeout(late); yes(); }, () => {});
     });
   };
 }
 if (self.GPUAdapter) {
   const a = GPUAdapter.prototype, ask = a.requestDevice;
   a.requestDevice = async function (d) {
-    const v = await ask.call(this, d);
+    const v = await ask.call(this, d); devices.set(v.queue, v);
     v.lost.then((i) => { if (i.reason !== "destroyed") { h.lost = (i.message || i.reason || "unknown").slice(0, 120); tell(); } });
     v.addEventListener("uncapturederror", (e) => { h.error ||= e.error.message.slice(0, 160); });
     return v;
   };
 }
-// the one-threaded build shares no memory with the sound thread: the game leaves its mix in a ring of its own (mm_page_audio.c), and after every frame what is new goes to moo_sound.js
+// the one-threaded build shares no memory with the sound thread: the game leaves its mix in a ring of its own (web_page.c), and after every frame what is new goes to page_sound.js
 let mem = null, ring = null;
 { const M = WebAssembly.Memory; WebAssembly.Memory = class extends M { constructor(d) { super(d); if (!d.shared) mem = this; } }; }
 self.addEventListener("message", (e) => {
-  if (e.data?.type !== "moo_sound" || !mem) return;
+  if (e.data?.type !== "page_sound" || !mem) return;
   const d = e.data, st = () => new Uint32Array(mem.buffer, d.state, 3); // the memory may have grown: a fresh view each time
   ring = { ...d, st, sent: st()[1], base: st()[2], late: 0, calm: performance.now() };
   d.port.onmessage = (m) => {
