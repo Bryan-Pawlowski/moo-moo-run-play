@@ -31,7 +31,7 @@ if (raf) self.requestAnimationFrame = (f) => {
 if (self.GPUQueue) {
   const q = GPUQueue.prototype, finished = q.onSubmittedWorkDone, submit = q.submit;
   // some browsers never say it at all (DuckDuckGo on an iPhone, by its reports): three seconds each time was one picture a second and no sound. A small buffer that comes back says the same thing,
-  // and once neither has been heard for a while there is no more waiting for them than a few frames
+  // and where neither was ever heard there is no more waiting for them than a few frames. A browser that has answered once is only busy: frames piled up behind a busy card are what a tablet has no memory for
   let since = 0, readBack = false; // since: when the oldest question without an answer was asked
   const other = async (queue) => {
     const d = devices.get(queue); if (!d) return new Promise(() => {});
@@ -45,7 +45,7 @@ if (self.GPUQueue) {
     const t = performance.now(); since ||= t;
     const deaf = t - since > 2500; // as long as it answers, only its word counts
     return new Promise((yes, no) => {
-      const quiet = readBack ? 0 : t - since; // building the shaders keeps a card silent for up to half a minute too, and frames must not pile up behind that
+      const quiet = readBack || h.done ? 0 : t - since;
       const late = setTimeout(() => { h.forced++; yes(); }, quiet > 40000 ? 50 : quiet > 8000 ? 500 : 3000);
       finished.call(this).then(() => { h.done++; since = 0; clearTimeout(late); yes(); }, (e) => { clearTimeout(late); no(e); });
       if (deaf) other(this).then(() => { h.read++; clearTimeout(late); yes(); }, () => {});
@@ -57,6 +57,8 @@ if (self.GPUAdapter) {
   a.requestDevice = async function (d) {
     const v = await ask.call(this, d); devices.set(v.queue, v);
     v.lost.then((i) => { if (i.reason !== "destroyed") { h.lost = (i.message || i.reason || "unknown").slice(0, 120); tell(); } });
+    const enc = v.createCommandEncoder; // Safari throws here once its graphics process is gone, before it says that the device is lost
+    v.createCommandEncoder = function (...x) { try { return enc.apply(this, x); } catch (e) { h.lost ||= "no encoder, " + String(e?.message || e).slice(0, 100); tell(); throw e; } };
     v.addEventListener("uncapturederror", (e) => { h.error ||= e.error.message.slice(0, 160); });
     return v;
   };

@@ -1,6 +1,7 @@
 // web_page: everything page_host.js says, by language, English being the key. A new language is one more entry; a game adds or changes lines with its own `words`
 export const WORDS = {
   es: {
+    "The picture stopped. Starting again…": "La imagen se ha parado. Empezando de nuevo…",
     "Tap once more for full screen.": "Toca una vez más para la pantalla completa.",
     "This browser did not hand over the photo.": "Este navegador no entregó la foto.",
     "Share": "Compartir", "Save": "Guardar", "Back": "Volver",
@@ -30,6 +31,7 @@ export const WORDS = {
     "Got it": "Entendido",
   },
   fr: {
+    "The picture stopped. Starting again…": "L'image s'est arrêtée. On recommence…",
     "Tap once more for full screen.": "Touchez encore une fois pour le plein écran.",
     "This browser did not hand over the photo.": "Ce navigateur n'a pas remis la photo.",
     "Share": "Partager", "Save": "Enregistrer", "Back": "Retour",
@@ -59,6 +61,7 @@ export const WORDS = {
     "Got it": "Compris",
   },
   de: {
+    "The picture stopped. Starting again…": "Das Bild ist stehen geblieben. Es geht gleich neu los…",
     "Tap once more for full screen.": "Für Vollbild noch einmal tippen.",
     "This browser did not hand over the photo.": "Dieser Browser hat das Foto nicht herausgegeben.",
     "Share": "Teilen", "Save": "Speichern", "Back": "Zurück",
@@ -88,6 +91,7 @@ export const WORDS = {
     "Got it": "Alles klar",
   },
   pt: {
+    "The picture stopped. Starting again…": "A imagem parou. Recomeçando…",
     "Tap once more for full screen.": "Toque mais uma vez para tela cheia.",
     "This browser did not hand over the photo.": "Este navegador não entregou a foto.",
     "Share": "Compartilhar", "Save": "Salvar", "Back": "Voltar",
@@ -117,6 +121,7 @@ export const WORDS = {
     "Got it": "Entendi",
   },
   ja: {
+    "The picture stopped. Starting again…": "画面が止まりました。もう一度始めます…",
     "Tap once more for full screen.": "もう一度タップすると全画面になります。",
     "This browser did not hand over the photo.": "このブラウザでは写真を保存できませんでした。",
     "Share": "共有", "Save": "保存", "Back": "もどる",
@@ -146,6 +151,7 @@ export const WORDS = {
     "Got it": "わかった",
   },
   it: {
+    "The picture stopped. Starting again…": "L'immagine si è fermata. Si ricomincia…",
     "Tap once more for full screen.": "Tocca ancora una volta per lo schermo intero.",
     "This browser did not hand over the photo.": "Questo browser non ha consegnato la foto.",
     "Share": "Condividi", "Save": "Salva", "Back": "Indietro",

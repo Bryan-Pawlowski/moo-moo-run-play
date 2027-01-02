@@ -33,6 +33,15 @@ const health = { frames: 0, moved: Date.now() };
 const kept = (k, v) => { try { if (v !== undefined) sessionStorage.setItem(k, v); return sessionStorage.getItem(k); } catch { return null; } };
 let solo = new URLSearchParams(location.search).has("solo") || kept(KEY + "solo") === "1" || (APPLE && /DuckDuckGo|Ddg\/|OPT\/|OPiOS|OPR\//.test(navigator.userAgent));
 const state = () => `${solo ? "solo, " : ""}${health.frames} frames${health.inside ? " + half" : ""}, graphics ${health.done ?? 0}/${health.sent ?? 0}, pushed ${health.forced ?? 0}, read back ${health.read ?? 0}${health.lost ? ", lost: " + health.lost : ""}${health.error ? ", " + health.error : ""}${health.sound ? ", no sound: " + health.sound : ""}${health.late ? ", sound late " + health.late : ""}. ` + (navigator.userAgent.match(/(?:iPhone )?OS \d+_\d+|Android \d+|(?:Ddg|DuckDuckGo|OPR|OPT|CriOS|FxiOS|EdgiOS|EdgA|SamsungBrowser|Chrome|Version)\/[\d.]+/g) ?? []).join(" ");
+// the browser's graphics died under the game (a tablet short of memory): start again by itself, lighter (--light, the game's to read). Twice within two minutes: say so instead
+const revive = () => {
+  if (over || Date.now() - (Number(kept(KEY + "revived")) || 0) < 120000 || kept(KEY + "revived", String(Date.now())) === null) return false;
+  kept(KEY + "light", "1"); over = true; console.warn("[page] graphics lost, starting again:", state());
+  say("The picture stopped. Starting again…");
+  const go = () => { if (!document.hidden) location.reload(); };
+  document.addEventListener("visibilitychange", go); setTimeout(go, 1200);
+  return true;
+};
 let engine = null, sized = null; // the game's worker, and the last size the page told it
 window.Worker = class extends window.Worker {
   constructor(u, o) { const main = String(u).endsWith("/main_worker.js"); super(main ? new URL("page_worker.js", String(u)) : u, o); if (main) { engine = this; this.addEventListener("message", (e) => { if (e.data?.type === "page_photo") showPhoto(e.data); }); } }
@@ -329,9 +338,9 @@ async function start() {
   try {
     const [{ createGame }, { hostMessages }] = await Promise.all(solo ? [import("./solo/main.js"), import("./solo/host_messages.gen.js")] : [import("./main.js"), import("./host_messages.gen.js")]);
     const p = new URLSearchParams(location.search);
-    const game = createGame({ ...(solo ? { baseUrl: new URL("./", location.href).href, wasmUrl: new URL("./solo/game.wasm", location.href).href } : {}), canvas: canvas, commands: p.get("commands") ?? "", args: ["--lang", LANGS, "--phone", APPLE ? "apple" : "other", ...(solo ? ["--sound", "page"] : [])], onEngineMessage: (m) => { if (m?.type === "page_health") { if (m.frames !== health.frames) health.moved = Date.now(); Object.assign(health, m); if (!settled && m.frames > 0) { settled = true; tellSize(true); } } } });
-    game.onexit = () => { if (health.lost) { clearInterval(tick); fail(playing ? "The game stopped. Reload the page to start again." : STUCK, state()); return; } over = true; say("Thanks for playing.", "Reload the page to start again."); };
-    game.oncrash = (m) => { clearInterval(tick); setTimeout(() => fail("The game stopped. Reload the page to start again.", `${playing ? "play" : "load"} ${Math.round((Date.now() - t0) / 1000)} s${Date.now() - shown < 60000 ? ", back " + Math.round((Date.now() - shown) / 1000) + " s" : ""}. ` + (health.why ? health.why + " " : "") + String(m).replace(/https?:\/\/[^\s)]*?((solo\/)?game\.wasm)/g, "$1").replace(/:?wasm-function\[(\d+)\]/g, " $1").slice(0, 420)), 80); }; // when it stopped says as much as where
+    const game = createGame({ ...(solo ? { baseUrl: new URL("./", location.href).href, wasmUrl: new URL("./solo/game.wasm", location.href).href } : {}), canvas: canvas, commands: p.get("commands") ?? "", args: ["--lang", LANGS, "--phone", APPLE ? "apple" : "other", ...(solo ? ["--sound", "page"] : []), ...(kept(KEY + "light") === "1" ? ["--light"] : [])], onEngineMessage: (m) => { if (m?.type === "page_health") { if (m.frames !== health.frames) health.moved = Date.now(); Object.assign(health, m); if (!settled && m.frames > 0) { settled = true; tellSize(true); } } } });
+    game.onexit = () => { if (health.lost) { clearInterval(tick); if (revive()) return; fail(playing ? "The game stopped. Reload the page to start again." : STUCK, state()); return; } over = true; say("Thanks for playing.", "Reload the page to start again."); };
+    game.oncrash = (m) => { clearInterval(tick); setTimeout(() => (health.lost && revive()) || fail("The game stopped. Reload the page to start again.", `${playing ? "play" : "load"} ${Math.round((Date.now() - t0) / 1000)} s${Date.now() - shown < 60000 ? ", back " + Math.round((Date.now() - shown) / 1000) + " s" : ""}. ` + (health.why ? health.why + " " : "") + (health.lost ? state() + " " : "") + String(m).replace(/https?:\/\/[^\s)]*?((solo\/)?game\.wasm)/g, "$1").replace(/:?wasm-function\[(\d+)\]/g, " $1").slice(0, 420)), 80); }; // when it stopped says as much as where
     const told = { at: 0 };
     const from = hostMessages(game).on;
     from.page_shown(() => { told.at = Date.now(); });
